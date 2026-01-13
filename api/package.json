@@ -1,5 +1,5 @@
 {
-  "name": "forkfolio",
+  "name": "forkfolio-api",
   "module": "src/index.ts",
   "type": "module",
   "private": true,
