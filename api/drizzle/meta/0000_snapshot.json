@@ -1,5 +1,5 @@
 {
-  "id": "bd197f80-69b5-4693-9794-9a219f9e4edd",
+  "id": "880746c5-0572-4987-8a40-0d58b7520817",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -25,8 +25,8 @@
             "cycle": false
           }
         },
-        "owner": {
-          "name": "owner",
+        "ownerId": {
+          "name": "ownerId",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -51,6 +51,12 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "createdAt": {
           "name": "createdAt",
           "type": "timestamp with time zone",
@@ -68,12 +74,12 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "recipes_owner_users_id_fk": {
-          "name": "recipes_owner_users_id_fk",
+        "recipes_ownerId_users_id_fk": {
+          "name": "recipes_ownerId_users_id_fk",
           "tableFrom": "recipes",
           "tableTo": "users",
           "columnsFrom": [
-            "owner"
+            "ownerId"
           ],
           "columnsTo": [
             "id"
@@ -218,7 +224,15 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "users_firebaseId_unique": {
+          "name": "users_firebaseId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "firebaseId"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

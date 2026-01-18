@@ -2,7 +2,7 @@ import { pgTable, text, integer, timestamp, jsonb, unique, boolean, serial, prim
 
 export const users = pgTable("users", {
 	id: integer().generatedAlwaysAsIdentity().primaryKey(),
-    firebaseId: text().notNull(),
+    firebaseId: text().notNull().unique(),
     email: text().notNull(),
     username: text().notNull(),
     name: text().notNull(),
@@ -12,10 +12,11 @@ export const users = pgTable("users", {
 
 export const recipes = pgTable("recipes", {
 	id: integer().generatedAlwaysAsIdentity().primaryKey(),
-    owner: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+    ownerId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
     title: text().notNull(),
     ingredients:  jsonb().notNull().default([]),
     steps: jsonb().notNull().default([]),
+    notes: text(),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 	updatedAt: timestamp({ withTimezone: true }).defaultNow().notNull()
 })
