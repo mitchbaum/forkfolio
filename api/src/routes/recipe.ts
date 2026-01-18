@@ -3,9 +3,19 @@ import { db } from '../db/db';
 import * as models from "../db/models"
 import { eq, and } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
-
+import { authDerive } from "../lib/authMiddleware";
 
 const app = new Elysia({ prefix: "recipe" })
+.get('/:recipeId', async ({ params, status }) => {
+    const [recipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, params.recipeId))
+    if (!recipe) return status(404)
+    return recipe
+}, { 
+    params: t.Object({
+        recipeId: t.Number()
+    })
+})
+.derive(authDerive)
 .post('/gen', async ({ body, status }) => {
     let recipe
     try {
@@ -14,11 +24,11 @@ const app = new Elysia({ prefix: "recipe" })
         recipe = null
         return status(500, { error: "Could not generate recipe." })
     }
-	return recipe
+    return recipe
 },{
-	body: t.Object({
-		url: t.String(),
-	})
+    body: t.Object({
+        url: t.String(),
+    })
 })
 .post('/new', async ({ body, status }) => {
     const [newRecipe] = await db.insert(models.recipes).values({
