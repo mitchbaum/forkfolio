@@ -44,7 +44,7 @@ const app = new Elysia({ prefix: "users" })
 		await admin.auth().deleteUser(firebaseUser.uid)
 		return status(400, { error: "Could not create user." })
 	}
-	
+	console.log(`New user created: ${body.name} - ${body.email} - ${firebaseUser.uid}`)
 	return newUser
 },{
 	body: t.Object({
