@@ -1,0 +1,8 @@
+[build]
+builder = "nixpacks"
+
+[build.nixpacks]
+appDir = "forkfolio/api"
+
+[deploy]
+startCommand = "bun run src/index.ts"

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "DEV_MODE=true bun --bun run --env-file=.env --watch src/index.ts start",
     "build": "mkdir -p build && bun build --sourcemap=inline --target=bun ./src/index.ts > build/run.js",
-    "start": "bun run api/src/index.ts"
+    "start": "bun run src/index.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",
