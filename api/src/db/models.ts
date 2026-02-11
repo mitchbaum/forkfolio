@@ -12,17 +12,18 @@ export const users = pgTable("users", {
 
 export const recipes = pgTable("recipes", {
 	id: integer().generatedAlwaysAsIdentity().primaryKey(),
-    ownerId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+    ownerId: text().notNull().references(() => users.firebaseId, { onDelete: "cascade" }),
     title: text().notNull(),
     ingredients:  jsonb().notNull().default([]),
     steps: jsonb().notNull().default([]),
+    imageUrl: text(),
     notes: text(),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 	updatedAt: timestamp({ withTimezone: true }).defaultNow().notNull()
 })
 
 export const starredRecipes = pgTable("starred_recipes", {
-    userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+    userId: text().notNull().references(() => users.firebaseId, { onDelete: "cascade" }),
     recipeId: integer().notNull().references(() => recipes.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({

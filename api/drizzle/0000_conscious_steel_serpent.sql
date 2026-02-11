@@ -27,6 +27,6 @@ CREATE TABLE "users" (
 	CONSTRAINT "users_firebaseId_unique" UNIQUE("firebaseId")
 );
 --> statement-breakpoint
-ALTER TABLE "recipes" ADD CONSTRAINT "recipes_ownerId_users_id_fk" FOREIGN KEY ("ownerId") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "starred_recipes" ADD CONSTRAINT "starred_recipes_userId_users_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "recipes" ADD CONSTRAINT "recipes_ownerId_users_firebaseId_fk" FOREIGN KEY ("ownerId") REFERENCES "public"."users"("firebaseId") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "starred_recipes" ADD CONSTRAINT "starred_recipes_userId_users_firebaseId_fk" FOREIGN KEY ("userId") REFERENCES "public"."users"("firebaseId") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "starred_recipes" ADD CONSTRAINT "starred_recipes_recipeId_recipes_id_fk" FOREIGN KEY ("recipeId") REFERENCES "public"."recipes"("id") ON DELETE cascade ON UPDATE no action;

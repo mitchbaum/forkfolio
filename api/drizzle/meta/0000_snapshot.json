@@ -1,5 +1,5 @@
 {
-  "id": "880746c5-0572-4987-8a40-0d58b7520817",
+  "id": "312f4dcd-7560-4f29-becf-4b3d78b4642b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -74,15 +74,15 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "recipes_ownerId_users_id_fk": {
-          "name": "recipes_ownerId_users_id_fk",
+        "recipes_ownerId_users_firebaseId_fk": {
+          "name": "recipes_ownerId_users_firebaseId_fk",
           "tableFrom": "recipes",
           "tableTo": "users",
           "columnsFrom": [
             "ownerId"
           ],
           "columnsTo": [
-            "id"
+            "firebaseId"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -120,15 +120,15 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "starred_recipes_userId_users_id_fk": {
-          "name": "starred_recipes_userId_users_id_fk",
+        "starred_recipes_userId_users_firebaseId_fk": {
+          "name": "starred_recipes_userId_users_firebaseId_fk",
           "tableFrom": "starred_recipes",
           "tableTo": "users",
           "columnsFrom": [
             "userId"
           ],
           "columnsTo": [
-            "id"
+            "firebaseId"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
