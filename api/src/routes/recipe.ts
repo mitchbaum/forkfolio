@@ -24,6 +24,7 @@ const app = new Elysia({ prefix: "recipe" })
         recipe = null
         return status(500, { error: "Could not generate recipe." })
     }
+    console.log(recipe)
     return recipe
 },{
     body: t.Object({
@@ -44,7 +45,7 @@ const app = new Elysia({ prefix: "recipe" })
 
 }, {
     body: t.Object({
-        ownerId: t.Number(),
+        ownerId: t.String(),
         title: t.String(),
         ingredients: t.Array(t.String()),
         steps: t.Array(t.String()),
@@ -70,7 +71,7 @@ const app = new Elysia({ prefix: "recipe" })
         recipeId: t.String()
     }),
     body: t.Object({
-        ownerId: t.Number(),
+        ownerId: t.String(),
         title: t.Optional(t.String()),
         ingredients: t.Optional(t.Array(t.String())),
         steps: t.Optional(t.Array(t.String())),
@@ -80,7 +81,7 @@ const app = new Elysia({ prefix: "recipe" })
 .delete('/delete/:recipeId', async ({ params, body, status}) => {
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
-    if (existingRecipe.ownerId !== body.userId) return status(403, { error: "Not authorized to update this recipe" })
+    if (existingRecipe.ownerId !== body.firebaseId) return status(403, { error: "Not authorized to update this recipe" })
 
     await db.delete(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
 
@@ -90,7 +91,7 @@ const app = new Elysia({ prefix: "recipe" })
         recipeId: t.String()
     }),
     body: t.Object({
-        userId: t.Number()
+        firebaseId: t.String()
     })
 })
 
