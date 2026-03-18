@@ -4,6 +4,7 @@ import * as models from "../db/models"
 import { eq, and } from 'drizzle-orm'
 import admin from "firebase-admin"
 import { adminAuth } from "../lib/firebase";
+import { authDerive } from "../lib/authMiddleware";
 
 async function usernameExists(username: string) {
 	const [res] = await db.select().from(models.users).where(eq(models.users.username, username))
@@ -52,6 +53,26 @@ const app = new Elysia({ prefix: "users" })
 		password: t.String(),
 		username: t.String(),
 		name: t.String()
+	})
+})
+// These endpoints require Firebase auth
+.derive(authDerive)
+.post('/edit/:firebaseId', async ({ params, body, status}) => {
+	const [currUser] = await db.select().from(models.users).where(eq(models.users.firebaseId, params.firebaseId))
+	if (currUser?.username != body.username) {
+		const active = await usernameExists(body.username)
+		if (active) return status(409, { error: "Username already exists." })
+	}
+	
+	const [user] = await db.update(models.users).set({ username: body.username, name: body.displayName }).where(eq(models.users.firebaseId, params.firebaseId)).returning()
+    return user	
+}, {
+	params: t.Object({
+		firebaseId: t.String()
+	}),
+	body: t.Object({
+		username: t.String(),
+		displayName: t.String()
 	})
 })
 
