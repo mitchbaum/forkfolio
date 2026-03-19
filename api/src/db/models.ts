@@ -19,6 +19,7 @@ export const recipes = pgTable("recipes", {
     imageUrl: text(),
     notes: text(),
     isPrivate: boolean().default(false),
+    cookbooks: jsonb().default([]),
     sourceUrl: text(),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 	updatedAt: timestamp({ withTimezone: true }).defaultNow().notNull()

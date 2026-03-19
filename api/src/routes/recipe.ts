@@ -35,21 +35,43 @@ const app = new Elysia({ prefix: "recipe" })
     const [newRecipe] = await db.insert(models.recipes).values({
         ownerId: body.ownerId,
         title: body.title,
+        imageUrl: body?.imageUrl,
         ingredients: body.ingredients,
         steps: body.steps,
-        notes: body?.notes
+        notes: body?.notes,
+        isPrivate: body.isPrivate,
+        sourceUrl: body?.sourceUrl
     }).returning()
 
     if (!newRecipe) return status(400, { error: "Could not create recipe." })
-    return newRecipe
 
+    let cookbookError: Number[] = []
+    let assignedCookbooks: { id: number, ownerId: string, title: string, createdAt: Date, updatedAt: Date}[] = []
+    for (const id of body.cookbooks ?? []) {
+        const [cookbook] = await db.select().from(models.cookbooks).where(eq(models.cookbooks.id, id))
+        if (!cookbook) {
+            cookbookError.push(id)
+            continue
+        } 
+        assignedCookbooks.push(cookbook)
+    }
+    await db.update(models.recipes).set({ cookbooks: assignedCookbooks.map(a => a.id) }).where(eq(models.recipes.id, newRecipe.id)).returning()
+
+    if (cookbookError.length) return status(500, { error: `Recipe created. Could not assign cookbooks (${cookbookError}).` })
+    const res = { ...newRecipe, cookbooks: assignedCookbooks}
+    console.log("returning:", res)
+    return res
 }, {
     body: t.Object({
         ownerId: t.String(),
         title: t.String(),
+        imageUrl: t.Optional(t.String()),
         ingredients: t.Array(t.String()),
         steps: t.Array(t.String()),
-        notes: t.Optional(t.String())
+        notes: t.Optional(t.String()),
+        isPrivate: t.Boolean(),
+        cookbooks: t.Optional(t.Array(t.Number())),
+        sourceUrl: t.Optional(t.String())
     })
 })
 .patch('/update/:recipeId', async ({ params, body, status }) => {
