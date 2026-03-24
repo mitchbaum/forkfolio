@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and } from 'drizzle-orm'
+import { eq, and, count } from 'drizzle-orm'
 import admin from "firebase-admin"
 import { adminAuth } from "../lib/firebase";
 import { authDerive } from "../lib/authMiddleware";
@@ -13,9 +13,17 @@ async function usernameExists(username: string) {
 
 const app = new Elysia({ prefix: "users" })
 .get('/:firebaseId', async ({ params, status }) => {
-	const [row] = await db.select().from(models.users).where(eq(models.users.firebaseId, params.firebaseId))
+	const [row] = await db.select({ user: models.users, forkedCount: count(models.recipes.id)})
+		.from(models.users)
+		.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
+		.where(eq(models.users.firebaseId, params.firebaseId))
+		.groupBy(models.users.id)
 	if (!row) return status(404)
-	return row
+	return {
+		...row.user,
+		forkedCount: row.forkedCount,
+		starredCount: row.forkedCount
+	}
 }, { 
 	params: t.Object({
 		firebaseId: t.String()
