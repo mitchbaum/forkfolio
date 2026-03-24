@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import usersRoute from './routes/users'
 import recipeRoute from './routes/recipe'
+import cookbookRoute from './routes/cookbook'
 
 const PORT = 3003
 let app = new Elysia()
@@ -11,6 +12,7 @@ let app = new Elysia()
 	})
     .use(usersRoute)
 	.use(recipeRoute)
+	.use(cookbookRoute)
 	.listen({
 		port: PORT,
 		idleTimeout: 90,

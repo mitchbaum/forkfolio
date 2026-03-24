@@ -74,18 +74,18 @@ const app = new Elysia({ prefix: "recipe" })
         sourceUrl: t.Optional(t.String())
     })
 })
-.patch('/update/:recipeId', async ({ params, body, status }) => {
+.post('/update/:recipeId', async ({ params, body, status }) => {
     const updateData: any = {}
     if (body.title !== undefined) updateData.title = body.title
     if (body.ingredients !== undefined) updateData.ingredients = body.ingredients
     if (body.steps !== undefined) updateData.steps = body.steps
     if (body.notes !== undefined) updateData.notes = body.notes
     if (Object.keys(updateData).length === 0) {
-        return status(400, { error: "No fields provided to update" });
+        return status(400, { error: "No fields provided to update." });
     }
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
-    if (existingRecipe.ownerId !== body.ownerId) return status(403, { error: "Not authorized to update this recipe" })
+    if (existingRecipe.ownerId !== body.ownerId) return status(403, { error: "Not authorized to update this recipe." })
     const [recipe] = await db.update(models.recipes).set(updateData).where(eq(models.recipes.id, parseInt(params.recipeId))).returning()
     return recipe
 }, {
@@ -103,7 +103,7 @@ const app = new Elysia({ prefix: "recipe" })
 .delete('/delete/:recipeId', async ({ params, body, status}) => {
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
-    if (existingRecipe.ownerId !== body.firebaseId) return status(403, { error: "Not authorized to update this recipe" })
+    if (existingRecipe.ownerId !== body.firebaseId) return status(403, { error: "Not authorized to update this recipe." })
 
     await db.delete(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
 
