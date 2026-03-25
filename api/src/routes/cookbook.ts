@@ -1,11 +1,30 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and } from 'drizzle-orm'
+import { eq, and, sql } from 'drizzle-orm'
 import { authDerive } from "../lib/authMiddleware";
 
 const app = new Elysia({ prefix: "cookbook" })
 .derive(authDerive)
+.get('/', async ({ user }) => {
+    const cookbooks = await db.select({
+        id: models.cookbooks.id,
+        ownerId: models.cookbooks.ownerId,
+        title: models.cookbooks.title,
+        createdAt: models.cookbooks.createdAt,
+        updatedAt: models.cookbooks.updatedAt,
+        recipeCount: sql<number>`count(${models.recipes.id})`.mapWith(Number)
+    })
+    .from(models.cookbooks)
+    .leftJoin(
+        models.recipes,
+        sql`${models.recipes.cookbooks} @> to_jsonb(${models.cookbooks.id}::integer)`
+    )
+    .where(eq(models.cookbooks.ownerId, user.firebaseId))
+    .groupBy(models.cookbooks.id)
+    console.log(cookbooks)
+    return cookbooks
+})
 .post('/new', async ({ body, status }) => {
     const [newCookbook] = await db.insert(models.cookbooks).values({
         ownerId: body.ownerId,
