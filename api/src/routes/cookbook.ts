@@ -13,14 +13,14 @@ const app = new Elysia({ prefix: "cookbook" })
         title: models.cookbooks.title,
         createdAt: models.cookbooks.createdAt,
         updatedAt: models.cookbooks.updatedAt,
-        recipeCount: sql<number>`count(${models.recipes.id})`.mapWith(Number)
+        recipeCount: sql<number>`count(${models.recipeCookbooks.recipeId})`.mapWith(Number)
     })
     .from(models.cookbooks)
     .leftJoin(
-        models.recipes,
-        sql`${models.recipes.cookbooks} @> to_jsonb(${models.cookbooks.id}::integer)`
+        models.recipeCookbooks,
+        eq(models.recipeCookbooks.cookbookId, models.cookbooks.id)
     )
-    .where(eq(models.cookbooks.ownerId, user.firebaseId))
+    .where(eq(models.cookbooks.ownerId, user.uid))
     .groupBy(models.cookbooks.id)
     console.log(cookbooks)
     return cookbooks

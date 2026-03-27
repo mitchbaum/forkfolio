@@ -19,7 +19,6 @@ export const recipes = pgTable("recipes", {
     imageUrl: text(),
     notes: text(),
     isPrivate: boolean().default(false),
-    cookbooks: jsonb().default([]),
     sourceUrl: text(),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 	updatedAt: timestamp({ withTimezone: true }).defaultNow().notNull()
@@ -34,12 +33,17 @@ export const cookbooks = pgTable("cookbooks", {
 })
 
 export const starredRecipes = pgTable("starred_recipes", {
-    userId: text().notNull().references(() => users.firebaseId),
-    recipeId: integer().notNull().references(() => recipes.id),
+    userId: text().notNull().references(() => users.firebaseId, { onDelete: "cascade" }),
+    recipeId: integer().notNull().references(() => recipes.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
     primaryKey({ columns: [table.userId, table.recipeId] }),
 ])
 
+export const recipeCookbooks = pgTable("recipe_cookbooks", {
+    recipeId: integer().notNull().references(() => recipes.id, { onDelete: "cascade" }),
+    cookbookId: integer().notNull().references(() => cookbooks.id, { onDelete: "cascade" }),
+    assignedAt: timestamp({ withTimezone: true }).defaultNow().notNull()
+})
 
 // DATABASE_URL=postgresql://postgres:NiMZeVKyADgsdevNMydSEXAdRubdUoOY@caboose.proxy.rlwy.net:32201/railway bunx drizzle-kit push

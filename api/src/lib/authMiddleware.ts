@@ -16,8 +16,7 @@ export const authDerive = async ({ headers, status }: any) => {
         return {
             user: {
                 uid: decodedToken.uid,
-                email: decodedToken.email,
-                firebaseId: decodedToken.uid
+                email: decodedToken.email
             }
         };
     } catch (err: any) {

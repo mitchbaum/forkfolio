@@ -16,6 +16,24 @@ const app = new Elysia({ prefix: "recipe" })
     })
 })
 .derive(authDerive)
+.get('/', async ({ user }) => {
+    const rows = await db.select({ recipe: models.recipes, cookbooks: models.cookbooks })
+        .from(models.recipes)
+        .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.recipeId, models.recipes.id))
+        .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
+        .where(eq(models.recipes.ownerId, user.uid))
+
+    const recipesMap = new Map<number, any>()
+    for (const row of rows) {
+        if (!recipesMap.has(row.recipe.id)) {
+            recipesMap.set(row.recipe.id, { ...row.recipe, cookbooks: [] })
+        }
+        if (row.cookbooks) {
+            recipesMap.get(row.recipe.id).cookbooks.push(row.cookbooks)
+        }
+    }
+    return Array.from(recipesMap.values())
+})
 .post('/gen', async ({ body, status }) => {
     let recipe
     try {
@@ -55,7 +73,9 @@ const app = new Elysia({ prefix: "recipe" })
         } 
         assignedCookbooks.push(cookbook)
     }
-    await db.update(models.recipes).set({ cookbooks: assignedCookbooks.map(a => a.id) }).where(eq(models.recipes.id, newRecipe.id)).returning()
+    if (assignedCookbooks.length > 0) {
+        await db.insert(models.recipeCookbooks).values(assignedCookbooks.map(cb => ({ recipeId: newRecipe.id, cookbookId: cb.id }))) // batch insert, only hits db once instead of every time for each cookbook
+    }
 
     if (cookbookError.length) return status(500, { error: `Recipe created. Could not assign cookbooks (${cookbookError}).` })
     const res = { ...newRecipe, cookbooks: assignedCookbooks}
@@ -74,36 +94,51 @@ const app = new Elysia({ prefix: "recipe" })
         sourceUrl: t.Optional(t.String())
     })
 })
-.post('/update/:recipeId', async ({ params, body, status }) => {
+.post('/edit/:recipeId', async ({ params, body, user, status }) => {
+    console.log("editing body:", body)
     const updateData: any = {}
     if (body.title !== undefined) updateData.title = body.title
     if (body.ingredients !== undefined) updateData.ingredients = body.ingredients
     if (body.steps !== undefined) updateData.steps = body.steps
     if (body.notes !== undefined) updateData.notes = body.notes
+    if (body.cookbooks !== undefined) updateData.cookbooks = body.cookbooks
     if (Object.keys(updateData).length === 0) {
         return status(400, { error: "No fields provided to update." });
     }
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
-    if (existingRecipe.ownerId !== body.ownerId) return status(403, { error: "Not authorized to update this recipe." })
+    if (existingRecipe.ownerId !== user.uid) return status(403, { error: "Not authorized to update this recipe." })
+
     const [recipe] = await db.update(models.recipes).set(updateData).where(eq(models.recipes.id, parseInt(params.recipeId))).returning()
-    return recipe
+
+    const assignedCookbooks = await db.select({
+        id: models.cookbooks.id,
+        ownerId: models.cookbooks.ownerId,
+        title: models.cookbooks.title,
+        createdAt: models.cookbooks.createdAt,
+        updatedAt: models.cookbooks.updatedAt
+    })
+    .from(models.cookbooks)
+    .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.cookbookId, models.cookbooks.id))
+    .where(eq(models.recipeCookbooks.recipeId, recipe.id))
+
+    return { ...recipe, cookbooks: assignedCookbooks }
 }, {
     params: t.Object({
         recipeId: t.String()
     }),
     body: t.Object({
-        ownerId: t.String(),
         title: t.Optional(t.String()),
         ingredients: t.Optional(t.Array(t.String())),
         steps: t.Optional(t.Array(t.String())),
-        notes: t.Optional(t.String())
+        notes: t.Optional(t.String()),
+        cookbooks: t.Optional(t.Array(t.Number())),
     })
 })
-.delete('/delete/:recipeId', async ({ params, body, status}) => {
+.delete('/delete/:recipeId', async ({ params, user, status}) => {
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
-    if (existingRecipe.ownerId !== body.firebaseId) return status(403, { error: "Not authorized to update this recipe." })
+    if (existingRecipe.ownerId !== user.uid) return status(403, { error: "Not authorized to update this recipe." })
 
     await db.delete(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
 
@@ -111,9 +146,6 @@ const app = new Elysia({ prefix: "recipe" })
 }, {
     params: t.Object({
         recipeId: t.String()
-    }),
-    body: t.Object({
-        firebaseId: t.String()
     })
 })
 
