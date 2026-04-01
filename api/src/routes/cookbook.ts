@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, sql } from 'drizzle-orm'
+import { eq, and, sql, inArray } from 'drizzle-orm'
 import { authDerive } from "../lib/authMiddleware";
 
 const app = new Elysia({ prefix: "cookbook" })
@@ -25,6 +25,40 @@ const app = new Elysia({ prefix: "cookbook" })
     console.log(cookbooks)
     return cookbooks
 })
+.get('/:cookbookId/recipes', async ({ user, params }) => {
+    // First get all recipe ids in this cookbook
+    const recipeIds = await db.select({ recipeId: models.recipeCookbooks.recipeId })
+        .from(models.recipeCookbooks)
+        .where(eq(models.recipeCookbooks.cookbookId, parseInt(params.cookbookId)))
+
+    if (recipeIds.length === 0) return []
+
+    // Then get all those recipes with ALL their cookbooks
+    const rows = await db.select({ recipe: models.recipes, cookbook: models.cookbooks })
+        .from(models.recipes)
+        .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.recipeId, models.recipes.id))
+        .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
+        .where(and(
+            eq(models.recipes.ownerId, user.uid),
+            inArray(models.recipes.id, recipeIds.map(r => r.recipeId))
+        ))
+
+    const recipesMap = new Map<number, any>()
+    for (const row of rows) {
+        if (!recipesMap.has(row.recipe.id)) {
+            recipesMap.set(row.recipe.id, { ...row.recipe, cookbooks: [] })
+        }
+        if (row.cookbook) {
+            recipesMap.get(row.recipe.id).cookbooks.push(row.cookbook)
+        }
+    }
+
+    return Array.from(recipesMap.values())
+}, {
+    params: t.Object({
+        cookbookId: t.String()
+    })
+})
 .post('/new', async ({ body, status }) => {
     const [newCookbook] = await db.insert(models.cookbooks).values({
         ownerId: body.ownerId,
@@ -32,7 +66,10 @@ const app = new Elysia({ prefix: "cookbook" })
     }).returning()
 
     if (!newCookbook) return status(400, { error: "Could not create cookbook."})
-    return newCookbook
+    return {
+        ...newCookbook,
+        recipeCount: 0
+    }
 },{
 	body: t.Object({
         ownerId: t.String(),
@@ -49,7 +86,7 @@ const app = new Elysia({ prefix: "cookbook" })
     if (!existingCookbook) return status(404, { error: "Cookbook not found." })
     if (existingCookbook.ownerId !== body.ownerId) return status(403, { error: "Not authorized to edit this cookbook." })
     const [cookbook] = await db.update(models.cookbooks).set(updateData).where(eq(models.cookbooks.id, parseInt(params.cookbookId))).returning()
-    return cookbook
+    return cookbook // TODO: add recipe count
 }, {
     params: t.Object({
         cookbookId: t.String()

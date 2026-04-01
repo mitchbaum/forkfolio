@@ -1,10 +1,85 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and } from 'drizzle-orm'
+import { eq, and, inArray, sql } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import { authDerive } from "../lib/authMiddleware";
+import type { Cookbook, Recipe } from "../types";
 
+async function assignCookbooks(recipe: Recipe, ids: number[]): Promise<{ success: boolean, error?: number[], assignedCookbooks?: Cookbook[], unassignedCookbooks?: {id: number, recipeCount: number}[] }> {
+    let res: { success: boolean, error?: number[], assignedCookbooks?: Cookbook[] } = { success: true }
+    
+    const currentAssigned = await db.select({ cookbookId: models.recipeCookbooks.cookbookId }).from(models.recipeCookbooks).where(eq(models.recipeCookbooks.recipeId, recipe.id))
+    const currentIds = new Set(currentAssigned.map(c => c.cookbookId))
+	const incomingIds = new Set(ids)
+    const toInsert = ids.filter(id => !currentIds.has(id))
+	const toDelete = [...currentIds].filter(id => !incomingIds.has(id))
+
+    // validate cookbooks exist (optional but good)
+	const validCookbooks = await db.select({ id: models.cookbooks.id }).from(models.cookbooks).where(inArray(models.cookbooks.id, toInsert))
+	const validIds = new Set(validCookbooks.map(c => c.id))
+	const invalidIds = toInsert.filter(id => !validIds.has(id))
+
+    if (validIds.size > 0) {
+        await db.insert(models.recipeCookbooks).values([...validIds].map(cbId => ({ recipeId: recipe.id, cookbookId: cbId }))) // batch insert, only hits db once instead of every time for each cookbook
+    }
+
+    let unassignedCookbooks
+    if (toDelete.length > 0) {
+		await db.delete(models.recipeCookbooks).where(and(
+            eq(models.recipeCookbooks.recipeId, recipe.id),
+			inArray(models.recipeCookbooks.cookbookId, toDelete)
+            )
+        )
+
+        unassignedCookbooks = await db.select({
+			id: models.cookbooks.id,
+			ownerId: models.cookbooks.ownerId,
+			title: models.cookbooks.title,
+			createdAt: models.cookbooks.createdAt,
+			updatedAt: models.cookbooks.updatedAt,
+			recipeCount: sql<number>`
+				(
+					SELECT COUNT(*)
+					FROM recipe_cookbooks rc
+					WHERE rc."cookbookId" = ${models.cookbooks.id}
+				)
+			`.mapWith(Number)
+		})
+		.from(models.cookbooks)
+		.where(inArray(models.cookbooks.id, toDelete))
+	}
+
+	const assignedCookbooks = await db
+        .select({
+			id: models.cookbooks.id,
+			ownerId: models.cookbooks.ownerId,
+			title: models.cookbooks.title,
+			createdAt: models.cookbooks.createdAt,
+			updatedAt: models.cookbooks.updatedAt,
+            recipeCount: sql<number>`
+                (
+                    SELECT COUNT(*)
+                    FROM recipe_cookbooks rc
+                    WHERE rc."cookbookId" = ${models.cookbooks.id}
+                )
+            `.mapWith(Number)
+		})
+		.from(models.cookbooks)
+		.innerJoin(
+			models.recipeCookbooks,
+			eq(models.recipeCookbooks.cookbookId, models.cookbooks.id)
+		)
+		.where(eq(models.recipeCookbooks.recipeId, recipe.id))
+        .groupBy(models.cookbooks.id)
+
+    return {
+		success: invalidIds.length === 0,
+		error: invalidIds.length ? invalidIds : undefined,
+		assignedCookbooks,
+        unassignedCookbooks
+	}
+}
 const app = new Elysia({ prefix: "recipe" })
 .get('/:recipeId', async ({ params, status }) => {
     const [recipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, params.recipeId))
@@ -63,22 +138,10 @@ const app = new Elysia({ prefix: "recipe" })
 
     if (!newRecipe) return status(400, { error: "Could not create recipe." })
 
-    let cookbookError: Number[] = []
-    let assignedCookbooks: { id: number, ownerId: string, title: string, createdAt: Date, updatedAt: Date}[] = []
-    for (const id of body.cookbooks ?? []) {
-        const [cookbook] = await db.select().from(models.cookbooks).where(eq(models.cookbooks.id, id))
-        if (!cookbook) {
-            cookbookError.push(id)
-            continue
-        } 
-        assignedCookbooks.push(cookbook)
-    }
-    if (assignedCookbooks.length > 0) {
-        await db.insert(models.recipeCookbooks).values(assignedCookbooks.map(cb => ({ recipeId: newRecipe.id, cookbookId: cb.id }))) // batch insert, only hits db once instead of every time for each cookbook
-    }
+    const assignedRes = await assignCookbooks(newRecipe as Recipe, body.cookbooks ?? [])
+    if (!assignedRes.success) return status(500, { error: `Recipe created. Could not assign cookbooks (${assignedRes.error}).` })
 
-    if (cookbookError.length) return status(500, { error: `Recipe created. Could not assign cookbooks (${cookbookError}).` })
-    const res = { ...newRecipe, cookbooks: assignedCookbooks}
+    const res = { ...newRecipe, cookbooks: assignedRes.assignedCookbooks }
     console.log("returning:", res)
     return res
 }, {
@@ -111,18 +174,11 @@ const app = new Elysia({ prefix: "recipe" })
 
     const [recipe] = await db.update(models.recipes).set(updateData).where(eq(models.recipes.id, parseInt(params.recipeId))).returning()
 
-    const assignedCookbooks = await db.select({
-        id: models.cookbooks.id,
-        ownerId: models.cookbooks.ownerId,
-        title: models.cookbooks.title,
-        createdAt: models.cookbooks.createdAt,
-        updatedAt: models.cookbooks.updatedAt
-    })
-    .from(models.cookbooks)
-    .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.cookbookId, models.cookbooks.id))
-    .where(eq(models.recipeCookbooks.recipeId, recipe.id))
+    // assign new cookbooks 
+    const assignedRes = await assignCookbooks(recipe as Recipe, body.cookbooks ?? [])
+    if (!assignedRes.success) return status(500, { error: `Recipe updated. Could not assign cookbooks (${assignedRes.error}).` })
 
-    return { ...recipe, cookbooks: assignedCookbooks }
+    return { ...recipe, cookbooks: assignedRes.assignedCookbooks, unassignedCookbooks: assignedRes.unassignedCookbooks }
 }, {
     params: t.Object({
         recipeId: t.String()

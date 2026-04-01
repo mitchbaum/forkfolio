@@ -44,6 +44,8 @@ export const recipeCookbooks = pgTable("recipe_cookbooks", {
     recipeId: integer().notNull().references(() => recipes.id, { onDelete: "cascade" }),
     cookbookId: integer().notNull().references(() => cookbooks.id, { onDelete: "cascade" }),
     assignedAt: timestamp({ withTimezone: true }).defaultNow().notNull()
-})
+}, (table) => ({
+    uniqueRecipeCookbook: unique().on(table.recipeId, table.cookbookId)
+}))
 
 // DATABASE_URL=postgresql://postgres:NiMZeVKyADgsdevNMydSEXAdRubdUoOY@caboose.proxy.rlwy.net:32201/railway bunx drizzle-kit push
