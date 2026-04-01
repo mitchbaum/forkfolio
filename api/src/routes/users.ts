@@ -73,7 +73,10 @@ const app = new Elysia({ prefix: "users" })
 	}
 	
 	const [user] = await db.update(models.users).set({ username: body.username, name: body.displayName }).where(eq(models.users.firebaseId, params.firebaseId)).returning()
-    return user	
+    return {
+		username: user?.username,
+		name: user?.name
+	}	
 }, {
 	params: t.Object({
 		firebaseId: t.String()
