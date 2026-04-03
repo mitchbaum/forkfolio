@@ -157,6 +157,21 @@ const app = new Elysia({ prefix: "recipe" })
         sourceUrl: t.Optional(t.String())
     })
 })
+.post('/edit/:recipeId/imageUrl', async ({ params, body, user, status}) => {
+    const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
+    if (!existingRecipe) return status(404, { error: "Recipe not found" })
+    if (existingRecipe.ownerId !== user.uid) return status(403, { error: "Not authorized to update this recipe." })
+
+    await db.update(models.recipes).set({ imageUrl: body.imageUrl }).where(eq(models.recipes.id, parseInt(params.recipeId)))
+    return status(200)
+}, {
+    params: t.Object({
+        recipeId: t.String()
+    }),
+    body: t.Object({
+        imageUrl: t.String(),
+    })
+})
 .post('/edit/:recipeId', async ({ params, body, user, status }) => {
     console.log("editing body:", body)
     const updateData: any = {}
