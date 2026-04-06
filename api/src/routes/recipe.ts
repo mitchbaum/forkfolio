@@ -3,6 +3,7 @@ import { db } from '../db/db';
 import * as models from "../db/models"
 import { eq, and, inArray, sql } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
+import * as htmlParser from "../lib/htmlParser"
 import { authDerive } from "../lib/authMiddleware";
 import type { Cookbook, Recipe } from "../types";
 
@@ -112,10 +113,12 @@ const app = new Elysia({ prefix: "recipe" })
 .post('/gen', async ({ body, status }) => {
     let recipe
     try {
-        recipe = await aiRecipeGen.default(body.url)
-    } catch (error) {
+        // recipe = await aiRecipeGen.default(body.url)
+        recipe = await htmlParser.parseRecipeFromUrl(body.url)
+    } catch (error: any) {
         recipe = null
-        return status(500, { error: "Could not generate recipe." })
+        console.log(error)
+        return status(500, { error: "Server error. Could not generate recipe." })
     }
     console.log(recipe)
     return recipe
@@ -175,6 +178,7 @@ const app = new Elysia({ prefix: "recipe" })
 .post('/edit/:recipeId', async ({ params, body, user, status }) => {
     console.log("editing body:", body)
     const updateData: any = {}
+    updateData.isPrivate = body.isPrivate
     if (body.title !== undefined) updateData.title = body.title
     if (body.ingredients !== undefined) updateData.ingredients = body.ingredients
     if (body.steps !== undefined) updateData.steps = body.steps
@@ -203,6 +207,7 @@ const app = new Elysia({ prefix: "recipe" })
         ingredients: t.Optional(t.Array(t.String())),
         steps: t.Optional(t.Array(t.String())),
         notes: t.Optional(t.String()),
+        isPrivate: t.Boolean(),
         cookbooks: t.Optional(t.Array(t.Number())),
     })
 })

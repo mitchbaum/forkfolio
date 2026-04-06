@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
 type Recipe = {
+    imageUrl: string
     title: string
     ingredients: string[]
     steps: string[]
@@ -13,7 +14,7 @@ export default async function main(url: string): Promise<Recipe | null> {
    const response = await ai.models.generateContent({
         model: "gemini-3-flash-preview",
         contents: [
-            `Extract recipe from ${url} as JSON: {"title":"","ingredients":[],"steps":[],"notes":""}.  Include only recipe content, no ads/comments. Return only JSON.`,
+            `Extract recipe from ${url} as JSON: {"imageUrl:": "", "title":"","ingredients":[],"steps":[],"notes":""}.  Include only recipe content, no ads/comments. Return only JSON.`,
         ],
         config: {
         tools: [{urlContext: {}}],
