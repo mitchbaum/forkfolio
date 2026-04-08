@@ -23,6 +23,7 @@ async function assignCookbooks(userId: string, recipe: Recipe, ids: number[]): P
 
     if (validIds.size > 0) {
         await db.insert(models.recipeCookbooks).values([...validIds].map(cbId => ({ userId: userId, recipeId: recipe.id, cookbookId: cbId }))) // batch insert, only hits db once instead of every time for each cookbook
+        await db.update(models.cookbooks).set({ updatedAt: new Date() }).where(inArray(models.cookbooks.id, [...validIds]))
     }
 
     let unassignedCookbooks
@@ -53,6 +54,7 @@ async function assignCookbooks(userId: string, recipe: Recipe, ids: number[]): P
             `
         )
         .groupBy(models.cookbooks.id);
+        await db.update(models.cookbooks).set({ updatedAt: new Date() }).where(inArray(models.cookbooks.id, toDelete))
 	}
 
 	const assignedCookbooks = await db
@@ -78,12 +80,6 @@ async function assignCookbooks(userId: string, recipe: Recipe, ids: number[]): P
     )
     .where(eq(models.recipeCookbooks.recipeId, recipe.id))
     .groupBy(models.cookbooks.id);
-    console.log({
-		success: invalidIds.length === 0,
-		error: invalidIds.length ? invalidIds : undefined,
-		assignedCookbooks,
-        unassignedCookbooks
-	})
 
     return {
 		success: invalidIds.length === 0,
@@ -172,15 +168,13 @@ const app = new Elysia({ prefix: "recipe" })
     })
 })
 .post('/edit/:recipeId/cookbooks', async ({ params, body, user, status}) => {
-    console.log(body)
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
-    console.log("here")
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
 
     // assign new cookbooks 
     const assignedRes = await assignCookbooks(user.uid, existingRecipe as Recipe, body.cookbooks ?? [])
     if (!assignedRes.success) return status(500, { error: `Could not assign cookbooks (${assignedRes.error}).` })
-
+    console.log({ ...existingRecipe, cookbooks: assignedRes.assignedCookbooks, unassignedCookbooks: assignedRes.unassignedCookbooks })
     return { ...existingRecipe, cookbooks: assignedRes.assignedCookbooks, unassignedCookbooks: assignedRes.unassignedCookbooks }
 }, {
     params: t.Object({
@@ -220,7 +214,7 @@ const app = new Elysia({ prefix: "recipe" })
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
     if (existingRecipe.ownerId !== user.uid) return status(403, { error: "Not authorized to update this recipe." })
 
-    const [recipe] = await db.update(models.recipes).set(updateData).where(eq(models.recipes.id, parseInt(params.recipeId))).returning()
+    const [recipe] = await db.update(models.recipes).set({...updateData, updatedAt: new Date()}).where(eq(models.recipes.id, parseInt(params.recipeId))).returning()
 
     // assign new cookbooks 
     const assignedRes = await assignCookbooks(user.uid, recipe as Recipe, body.cookbooks ?? [])
