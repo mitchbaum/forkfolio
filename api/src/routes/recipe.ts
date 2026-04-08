@@ -237,7 +237,7 @@ const app = new Elysia({ prefix: "recipe" })
 .delete('/delete/:recipeId', async ({ params, user, status}) => {
     const [existingRecipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
     if (!existingRecipe) return status(404, { error: "Recipe not found" })
-    if (existingRecipe.ownerId !== user.uid) return status(403, { error: "Not authorized to update this recipe." })
+    if (existingRecipe.ownerId !== user.uid) return status(403, { error: "Not authorized to delete this recipe." })
 
     await db.delete(models.recipes).where(eq(models.recipes.id, parseInt(params.recipeId)))
 

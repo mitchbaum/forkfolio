@@ -96,4 +96,17 @@ const app = new Elysia({ prefix: "cookbook" })
         title: t.Optional(t.String())
     })
 })
+.delete('/delete/:cookbookId', async ({ params, user, status}) => {
+    const [existingCookbook] = await db.select().from(models.cookbooks).where(eq(models.cookbooks.id, parseInt(params.cookbookId)))
+    if (!existingCookbook) return status(404, { error: "Cookbook not found" })
+    if (existingCookbook.ownerId !== user.uid) return status(403, { error: "Not authorized to delete this cookbook." })
+
+    await db.delete(models.cookbooks).where(eq(models.cookbooks.id, parseInt(params.cookbookId)))
+
+    return status(200)
+}, {
+    params: t.Object({
+        cookbookId: t.String()
+    })
+})
 export default app
