@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, inArray, sql } from 'drizzle-orm'
+import { eq, and, inArray, sql, desc, asc } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import * as htmlParser from "../lib/htmlParser"
 import { authDerive } from "../lib/authMiddleware";
@@ -99,12 +99,47 @@ const app = new Elysia({ prefix: "recipe" })
     })
 })
 .derive(authDerive)
-.get('/', async ({ user }) => {
+.get('/', async ({ user, query }) => {
+    const page = parseInt(query.page ?? '1')
+    const limit = parseInt(query.limit ?? '8')
+    const offset = (page - 1) * limit
+
+    const sortMap: Record<string, { column: any, direction: 'asc' | 'desc' }> = {
+        'Alphabetical':  { column: models.recipes.title,     direction: 'asc' },
+        'Last Modified': { column: models.recipes.updatedAt, direction: 'desc' },
+        'Oldest First':  { column: models.recipes.createdAt, direction: 'asc' },
+        'Newest First':  { column: models.recipes.createdAt, direction: 'desc' },
+    }
+
+    const { column, direction } = sortMap[query.sort ?? ''] ?? { column: models.recipes.updatedAt, direction: 'desc' }
+    const orderBy = direction === 'asc' ? asc(column) : desc(column)
+    
+    const [{ total } = { total: 0 }] = await db
+        .select({ total: sql<number>`COUNT(*)`.mapWith(Number) })
+        .from(models.recipes)
+        .where(eq(models.recipes.ownerId, user.uid))
+
+        // paginate unique recipe IDs first
+    const paginatedIds = await db
+        .select({ id: models.recipes.id })
+        .from(models.recipes)
+        .where(eq(models.recipes.ownerId, user.uid))
+        .orderBy(orderBy)
+        .limit(limit)
+        .offset(offset)
+
+    if (paginatedIds.length === 0) return {
+        data: [],
+        pagination: { page, limit, total, hasMore: false }
+    }
+
+    // then fetch full data only for those IDs
     const rows = await db.select({ recipe: models.recipes, cookbooks: models.cookbooks })
         .from(models.recipes)
         .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.recipeId, models.recipes.id))
         .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
-        .where(eq(models.recipes.ownerId, user.uid))
+        .where(inArray(models.recipes.id, paginatedIds.map(r => r.id)))
+        .orderBy(orderBy)
 
     const recipesMap = new Map<number, any>()
     for (const row of rows) {
@@ -115,7 +150,16 @@ const app = new Elysia({ prefix: "recipe" })
             recipesMap.get(row.recipe.id).cookbooks.push(row.cookbooks)
         }
     }
-    return Array.from(recipesMap.values())
+    console.log("Recipes pagination hit. page:", page)
+    return {
+        data: Array.from(recipesMap.values()),
+        pagination: {
+            page,
+            limit,
+            total,
+            hasMore: offset + limit < total
+        }
+    }
 })
 .post('/gen', async ({ body, status }) => {
     let recipe
@@ -152,7 +196,6 @@ const app = new Elysia({ prefix: "recipe" })
     if (!assignedRes.success) return status(500, { error: `Recipe created. Could not assign cookbooks (${assignedRes.error}).` })
 
     const res = { ...newRecipe, cookbooks: assignedRes.assignedCookbooks }
-    console.log("returning:", res)
     return res
 }, {
     body: t.Object({
