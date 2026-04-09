@@ -20,7 +20,8 @@ const app = new Elysia({ prefix: "users" })
 		.groupBy(models.users.id)
 	if (!row) return status(404)
 	return {
-		...row.user,
+		name: row.user.name,
+		username: row.user.username,
 		forkedCount: row.forkedCount,
 		starredCount: row.forkedCount
 	}
@@ -65,6 +66,23 @@ const app = new Elysia({ prefix: "users" })
 })
 // These endpoints require Firebase auth
 .derive(authDerive)
+.get('/me/:firebaseId', async ({ params, status }) => {
+	const [row] = await db.select({ user: models.users, forkedCount: count(models.recipes.id)})
+		.from(models.users)
+		.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
+		.where(eq(models.users.firebaseId, params.firebaseId))
+		.groupBy(models.users.id)
+	if (!row) return status(404)
+	return {
+		...row.user,
+		forkedCount: row.forkedCount,
+		starredCount: row.forkedCount
+	}
+}, { 
+	params: t.Object({
+		firebaseId: t.String()
+	})
+})
 .post('/edit/:firebaseId', async ({ params, body, status}) => {
 	const [currUser] = await db.select().from(models.users).where(eq(models.users.firebaseId, params.firebaseId))
 	if (currUser?.username != body.username) {
