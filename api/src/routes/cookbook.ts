@@ -22,7 +22,7 @@ const app = new Elysia({ prefix: "cookbook" })
     )
     .where(eq(models.cookbooks.ownerId, user.uid))
     .groupBy(models.cookbooks.id)
-    console.log(cookbooks)
+    console.log(cookbooks.map(c => { return {title: c.title, recipeCount: c.recipeCount}}))
     return cookbooks
 })
 .get('/:cookbookId/recipes', async ({ user, params }) => {
