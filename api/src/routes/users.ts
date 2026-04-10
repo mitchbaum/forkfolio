@@ -104,5 +104,17 @@ const app = new Elysia({ prefix: "users" })
 		displayName: t.String()
 	})
 })
+.delete('/delete/me/:firebaseId', async ({ params, user, status }) => {
+	const [currUser] = await db.select().from(models.users).where(eq(models.users.firebaseId, params.firebaseId))
+	if (user.uid != params.firebaseId) return status(403, { error: 'Not authorized to delete account' })
+	if (!currUser) return status(404, { error: 'User not found' })
+   	// await db.delete(models.recipes).where(eq(models.recipes.ownerId, params.firebaseId))
+   	// await db.delete(models.cookbooks).where(eq(models.cookbooks.ownerId, params.firebaseId))
+   	return { success: true }
+}, { 
+	params: t.Object({
+		firebaseId: t.String()
+	})
+})
 
 export default app
