@@ -1,0 +1,65 @@
+:root {
+    --light-bg: #faf7f1;
+    --olive: #88b04b;
+    --brown: #051914;
+    --gray: #e8e3d7;
+}
+
+body, html {
+    height: 100vh;
+    overflow:hidden;
+    margin:0;
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 11pt;
+    background-color: var(--light-bg);
+}
+
+.light {
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: 300;
+}
+
+.regular {
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: 400;
+}
+
+.card {
+    background: var(--light-bg);
+    border-radius: 11px;
+    padding: 16px;
+
+    /* subtle shadow for elevation */
+    box-shadow: 
+        0 2px 6px rgba(0, 0, 0, 0.06),
+        0 8px 20px rgba(0, 0, 0, 0.08);
+
+}
+
+
+
+
+
+
+
+
+@font-face {
+    font-family: 'Source Sans Pro';
+    src: url('/fonts/SourceSansPro-Light.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Source Sans Pro';
+    src: url('/fonts/SourceSansPro-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Gloock';
+    src: url('/fonts/Gloock-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
