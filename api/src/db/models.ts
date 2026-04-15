@@ -32,7 +32,7 @@ export const cookbooks = pgTable("cookbooks", {
 	updatedAt: timestamp({ withTimezone: true }).defaultNow().notNull()
 })
 
-export const starredRecipes = pgTable("starred_recipes", {
+export const forkedRecipes = pgTable("forked_recipes", {
     userId: text().notNull().references(() => users.firebaseId, { onDelete: "cascade" }),
     recipeId: integer().notNull().references(() => recipes.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
