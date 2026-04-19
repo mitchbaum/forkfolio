@@ -25,4 +25,7 @@
         grid-template-rows: auto auto;
         gap: 16px;
     }
+    img {
+        cursor: pointer;
+    }
 </style>
