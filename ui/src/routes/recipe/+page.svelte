@@ -45,13 +45,15 @@
 <div class="container">
     <div class="left">
         <RecipeCard recipe={recipe} />
-        <List title={"Ingredients"} items={recipe.ingredients} />
+        <div class="scroll">
+            <List title={"Ingredients"} items={recipe.ingredients} />
+        </div>
     </div>
     <div class="right">
         <List title={"Steps"} items={recipe.steps} bullets={"number"} />
         <div class="steps">
-            <div class="title">Steps</div>
-            <div class="content">{recipe.steps}</div>
+            <div class="title">Notes</div>
+            <div class="content">{recipe.notes}</div>
         </div>
     </div>
 </div>
@@ -59,14 +61,19 @@
 <style>
     .container {
         display: grid;
-        grid-template-columns: 50% auto;
-        gap: 16px;
-        margin: 16px 15%;
+        grid-template-columns: 50% 1fr;
+        gap: 32px;
+        margin: 8px 15% 16px 15%;
     }
 
     .left {
         display: grid;
         grid-template-rows: auto auto;
         gap: 16px;
+    }
+
+    .scroll { 
+        max-height: calc(100vh - 59px - 16px - 224px);
+        overflow-y: auto;
     }
 </style>

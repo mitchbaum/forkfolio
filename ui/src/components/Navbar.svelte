@@ -1,7 +1,5 @@
 <script lang="ts">
 	import logoSimple from '$lib/assets/logo-simple.svg';
-
-
 </script>
 <div class="container">
 <div class="titleContainer">
@@ -20,6 +18,7 @@
         display: grid;
         grid-template-columns: auto auto;
         align-items: end;
+        column-gap: 1px;
 
     }
     .title {
@@ -28,9 +27,9 @@
         font-size: 20pt;
     }
     .logo {
-        height: 45px;
+        height: 34px;
         vertical-align: middle;
-        margin-bottom: 4px;
+        margin-bottom: 5px;
     }
 
 </style>

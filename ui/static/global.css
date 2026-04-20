@@ -41,6 +41,16 @@ body, html {
 }
 
 
+button {
+    cursor: pointer;
+    background-color: var(--olive);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 8px;
+}
+
+
 
 
 

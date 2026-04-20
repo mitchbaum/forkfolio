@@ -24,10 +24,3 @@
         {/each}
     </div>
 </div>
-
-<style>
-    .items {
-        max-height: calc(100vh - 59px - 16px - 224px);
-        overflow-y: auto;
-    }
-</style>

@@ -26,6 +26,6 @@
         gap: 16px;
     }
     img {
-        cursor: pointer;
+        cursor: pointer; 
     }
 </style>
