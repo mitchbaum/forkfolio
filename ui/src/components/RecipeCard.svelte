@@ -4,16 +4,38 @@
     import basket from "$lib/assets/basket.svg"
     import list from "$lib/assets/list.bullet.circle.svg"
     import logoSimple from "$lib/assets/logo-simple.svg"
+    import logoFull from "$lib/assets/logo-full.svg"
+    import toast, { Toaster } from 'svelte-french-toast'
 
     type Props = {
         recipe: RecipeUI
     }
     let { recipe }: Props = $props()
+
+    let imageError = $state<boolean>(false)
+
+    const imageSrc = $derived<string>(recipe.imageUrl || logoFull)
+    const isError = $derived<boolean>(imageError || !recipe.imageUrl)
+
+    function handleError(e: any) {
+        imageError = true;
+        e.target.onerror = null;
+        e.target.src = logoFull;
+    }
+
+    async function copyUrl() {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            toast.success(`${recipe.title} Fork Copied to Clipboard!`)
+        } catch (err) {
+            console.error('Failed to copy:', err);
+        }
+    }
 </script>
 
 <div class="card">
     <div class="left">
-        <img src={recipe.imageUrl} alt={`${recipe.title} Image`}>
+        <img class:error={isError} src={imageSrc} alt={`${recipe.title} Image`} onerror={handleError}>
     </div>
     <div class="right">
         <div class="top">
@@ -21,7 +43,7 @@
             <div class="about light">
                 <div class="label" style="align-items: end;">
                     <div class="icon"><img class="icon" src={logoSimple} alt=""></div>
-                    <div class="author">Author Goes Here</div>
+                    <div class="author">{recipe.ownerName}</div>
                 </div>
                 <div class="label">
                     <div class="icon"><img class="icon" src={clock} alt=""> </div>
@@ -42,12 +64,12 @@
         
         <div class="buttons">
             {#if recipe.sourceUrl}
-                <button>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-arrow-right-enter-icon lucide-square-arrow-right-enter"><path d="m10 16 4-4-4-4"/><path d="M3 12h11"/><path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/></svg>
-                    Recipe Source
-                </button>
+            <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-arrow-right-enter-icon lucide-square-arrow-right-enter"><path d="m10 16 4-4-4-4"/><path d="M3 12h11"/><path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/></svg>
+                Recipe Source
+            </a>
             {/if}
-            <button>
+            <button onclick={copyUrl} >
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share-icon lucide-share"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
                 Share Fork
             </button>
@@ -55,6 +77,7 @@
 
     </div>
 </div>
+<Toaster />
 <style>
     .card {
         display: grid;
@@ -81,6 +104,10 @@
         height: 150px;
         border-radius: 11px;
         object-fit: cover;
+    }
+
+    img.error {
+        object-fit: contain;
     }
 
     .title {

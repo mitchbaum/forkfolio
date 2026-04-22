@@ -44,7 +44,7 @@ body {
 }
 
 
-button {
+button, a {
     cursor: pointer;
     background-color: var(--olive);
     color: white;
@@ -54,6 +54,15 @@ button {
     display: flex;
     gap: 4px;
     align-items: center;
+    text-decoration: none;
+}
+
+button, a {
+    transition: opacity 0.2s ease;
+}
+
+button:hover, a:hover {
+    opacity: 0.9;
 }
 
 

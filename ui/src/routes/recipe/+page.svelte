@@ -26,9 +26,6 @@
                 ...r,
                 ingredients: checkedIngredients
             }
-
-            console.log(recipeRes)
-
         } else {
             console.log("id param missing from url. Navigating back to home page.")
             goto("/")

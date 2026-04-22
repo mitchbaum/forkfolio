@@ -100,7 +100,8 @@ const app = new Elysia({ prefix: "recipe" })
         .from(models.recipes)
         .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
         .where(eq(models.recipes.id, params.recipeId))
-    if (!recipe) return status(404)
+
+    if (!recipe) return status(404, { error: "Forked recipe not found." })
     if (recipe.isPrivate) return status(403, { error: "Forked recipe is private." })
     return recipe
 }, { 
