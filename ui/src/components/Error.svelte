@@ -16,7 +16,5 @@
     .card {
         margin-top: 8px;
         display: grid;
-        grid-template-rows: auto auto;
-        gap: 16px;
     }
 </style>

@@ -101,4 +101,11 @@
             gap: 8px
         }
     }
+    /* tablets */
+    @media (min-width: 640px) {
+        .container {
+            gap: 24px;
+        }
+
+    }
 </style>
