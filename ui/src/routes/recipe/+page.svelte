@@ -2,7 +2,12 @@
     import Navbar from "../../components/Navbar.svelte";
     import RecipeCard from "../../components/RecipeCard.svelte";
     import List from "../../components/List.svelte";
+    import Error from "../../components/Error.svelte";
     import type { Recipe } from "../../types";
+    import * as api from "../../api"
+  	import { page } from "$app/state"
+    import { goto } from "$app/navigation"
+
 
     const recipe: Recipe = {
         id: 37,
@@ -39,31 +44,56 @@
         updatedAt: "2026-04-10T00:40:35.537Z"
     }
 
+    let recipeRes = $state<Recipe>()
+
+    let error = $state<string | null>(null)
+
+    async function checkSearchParams() {
+        if (page.url.searchParams.has("id")) {
+            const recipeId = Number(page.url.searchParams.get("id"))
+            const r = await api.fetchRecipe(recipeId)
+
+            if ('error' in r) return error = r.error
+            recipeRes = r
+
+        } else {
+            console.log("id param missing from url. Navigating back to home page.")
+            goto("/")
+        }
+    }
 
 </script>
 <Navbar />
-    <div class="container">
-        <div class="left">
-            <RecipeCard recipe={recipe} />
-            <div class="scroll">
-                <List title={"Ingredients"} items={recipe.ingredients} />
+{#await checkSearchParams()}
+    <div>Loading...</div>
+{:then _} 
+    {#if error}
+        <Error message={error} />
+    {:else if recipeRes}
+        <div class="container">
+            <div class="left">
+                <RecipeCard recipe={recipeRes} />
+                <div class="scroll">
+                    <List title={"Ingredients"} items={recipe.ingredients} />
+                </div>
+            </div>
+            <div class="right">
+                <List title={"Steps"} items={recipe.steps} bullets={"number"} />
+                <div class="notes">
+                    <div class="title regular">Notes</div>
+                    <div class="content light">{recipe.notes}</div>
+                </div>
             </div>
         </div>
-        <div class="right">
-            <List title={"Steps"} items={recipe.steps} bullets={"number"} />
-            <div class="notes">
-                <div class="title regular">Notes</div>
-                <div class="content light">{recipe.notes}</div>
-            </div>
-        </div>
-    </div>
+    {/if}
+{/await}
 
 
 <style>
     .container {
         display: grid;
         grid-template-columns: min-content 1fr;
-        margin: 8px 15% 16px 15%;
+        margin: 8px 0 16px 0;
         gap: 48px;
     }
 

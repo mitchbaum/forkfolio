@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, inArray, sql, desc, asc } from 'drizzle-orm'
+import { eq, and, inArray, sql, desc, asc, getTableColumns } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import * as htmlParser from "../lib/htmlParser"
 import { authDerive } from "../lib/authMiddleware";
@@ -90,8 +90,18 @@ async function assignCookbooks(userId: string, recipe: Recipe, ids: number[]): P
 }
 const app = new Elysia({ prefix: "recipe" })
 .get('/:recipeId', async ({ params, status }) => {
-    const [recipe] = await db.select().from(models.recipes).where(eq(models.recipes.id, params.recipeId))
+    const { ownerId, ...recipeColumns } = getTableColumns(models.recipes)
+
+    const [recipe] = await db.select({
+            ...recipeColumns,
+            ownerName: models.users.name,
+            ownerUserName: models.users.username,
+        })
+        .from(models.recipes)
+        .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
+        .where(eq(models.recipes.id, params.recipeId))
     if (!recipe) return status(404)
+    if (recipe.isPrivate) return status(403, { error: "Forked recipe is private." })
     return recipe
 }, { 
     params: t.Object({

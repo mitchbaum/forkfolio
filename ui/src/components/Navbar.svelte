@@ -17,7 +17,6 @@
         display: grid;
         justify-items: left;
         padding: 5px;
-        margin: 0 15%;
         grid-template-columns: auto auto;
         align-items: center;
         justify-content: space-between;

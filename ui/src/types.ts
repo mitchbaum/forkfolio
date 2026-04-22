@@ -11,3 +11,7 @@ export type Recipe = {
     createdAt: string
     updatedAt: string
 }
+
+export type ErrorRes = {
+    error: string
+}

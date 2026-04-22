@@ -1,4 +1,5 @@
 import { Elysia } from "elysia";
+import { cors } from '@elysiajs/cors'
 import usersRoute from './routes/users'
 import recipeRoute from './routes/recipe'
 import cookbookRoute from './routes/cookbook'
@@ -10,6 +11,7 @@ let app = new Elysia()
 	.onError(({ error, code, path }) => {
 		console.log("Elysia error", path, code, error);
 	})
+	.use(cors({ origin: '*' }))
     .use(usersRoute)
 	.use(recipeRoute)
 	.use(cookbookRoute)

@@ -8,10 +8,13 @@
 body, html {
     height: 100vh;
     overflow:hidden;
-    margin:0;
     font-family: 'Source Sans Pro', sans-serif;
     font-size: 11pt;
     background-color: var(--light-bg);
+}
+
+body {
+    padding: 0 15%;
 }
 
 .gloock {
