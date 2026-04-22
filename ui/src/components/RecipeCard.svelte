@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { Recipe } from "../types"
+    import type { RecipeUI } from "../types"
     import clock from "$lib/assets/clock.svg"
     import basket from "$lib/assets/basket.svg"
     import list from "$lib/assets/list.bullet.circle.svg"
     import logoSimple from "$lib/assets/logo-simple.svg"
 
     type Props = {
-        recipe: Recipe
+        recipe: RecipeUI
     }
     let { recipe }: Props = $props()
 </script>

@@ -1,7 +1,8 @@
 <script lang="ts">
+    type ChecklistItem = { data: string, checked: boolean }
     type Props = {
         title: string
-        items: string[]
+        items: string[] | ChecklistItem[]
         bullets?: "default" | "number"
     }
 
@@ -11,15 +12,21 @@
     <div class="title regular">{title}</div>
     <div class="items light">
         {#each items as item, index}
-            <div class="itemContainer">
+            <div class="itemContainer" onclick={() => (item as ChecklistItem).checked = !(item as ChecklistItem).checked}>
                 <div class="bullet">
                     {#if bullets == "number"}
                         {index+1}.
                     {:else}
-                        <input type="checkbox" />
+                        <input type="checkbox" checked={(item as ChecklistItem).checked} />
                     {/if}
                 </div>
-                <div class="item">{item}</div>
+                <div class="item" class:strikethrough={(item as ChecklistItem).checked}>
+                    {#if bullets == "number"}
+                        {item}
+                    {:else}
+                        {(item as ChecklistItem).data}
+                    {/if}
+                </div>
             </div>
         {/each}
     </div>
@@ -39,7 +46,11 @@
         align-items: flex-start;
     }
     .itemContainer + .itemContainer {
-    margin-top: 8px;
-}
+        margin-top: 8px;
+    }
+    .strikethrough {
+        text-decoration: line-through;
+        opacity: 0.5;
+    }
     
 </style>
