@@ -3,6 +3,7 @@
     import RecipeCard from "../../components/RecipeCard.svelte";
     import List from "../../components/List.svelte";
     import Error from "../../components/Error.svelte";
+    import Loading from "../../components/Loading.svelte";
     import type { RecipeUI } from "../../types";
     import * as api from "../../api"
   	import { page } from "$app/state"
@@ -35,7 +36,7 @@
 </script>
 <Navbar />
 {#await checkSearchParams()}
-    <div>Loading...</div>
+    <Loading />
 {:then _} 
     {#if error}
         <Error message={error} />
