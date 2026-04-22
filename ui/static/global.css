@@ -9,6 +9,7 @@ body, html {
     height: 100vh;
     overflow:hidden;
     font-family: 'Source Sans Pro', sans-serif;
+    margin: 4px 4px 0px 4px;
     font-size: 11pt;
     background-color: var(--light-bg);
 }
@@ -65,7 +66,23 @@ button:hover, a:hover {
     opacity: 0.9;
 }
 
+/* iPhone SE */
+@media (max-width: 640px) {
+    body {
+        padding: 0;
+    }
 
+    .card {
+        border: none;
+        padding: 0px;
+        box-shadow: none;
+    }
+
+    button, a {
+        padding: 5px 7px;
+    }
+
+}
 
 
 

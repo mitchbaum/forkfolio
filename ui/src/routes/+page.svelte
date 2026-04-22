@@ -21,4 +21,14 @@
     img {
         cursor: pointer; 
     }
+
+    /* iPhone SE */
+    @media (max-width: 640px) {
+        .card {
+            margin-top: 16px;
+            gap: 8px
+        }
+
+    }
+
 </style>

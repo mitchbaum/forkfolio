@@ -66,7 +66,7 @@
             {#if recipe.sourceUrl}
             <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-arrow-right-enter-icon lucide-square-arrow-right-enter"><path d="m10 16 4-4-4-4"/><path d="M3 12h11"/><path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/></svg>
-                Recipe Source
+                Source URL
             </a>
             {/if}
             <button onclick={copyUrl} >
@@ -96,7 +96,7 @@
     .top {
         display: grid;
         grid-template-rows: auto auto;
-        row-gap: 6px;
+        row-gap: 2px;
     }
 
     img {
@@ -140,5 +140,22 @@
         display: grid;
         grid-template-columns: auto auto auto;
         column-gap: 6px;
+    }
+    
+
+    /* iPhone SE */
+    @media (max-width: 640px) {
+        img {
+            width: 120px;
+            height: 120px;
+        }
+
+        .title {
+            font-size: 11pt;
+        }
+
+        .buttons {
+            margin-top: 2px;
+        }
     }
 </style>

@@ -16,7 +16,6 @@
     .container {
         display: grid;
         justify-items: left;
-        padding: 5px;
         grid-template-columns: auto auto;
         align-items: center;
         justify-content: space-between;
@@ -38,5 +37,17 @@
         height: 34px;
         vertical-align: middle;
         margin-bottom: 5px;
+    }
+
+    /* iPhone SE */
+    @media (max-width: 640px) {
+        .title {
+            font-size: 14pt;
+        }
+        .logo {
+            height: 22px;
+            margin-bottom: 3px;
+        }
+      
     }
 </style>

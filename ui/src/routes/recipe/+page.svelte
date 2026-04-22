@@ -44,9 +44,7 @@
         <div class="container">
             <div class="left">
                 <RecipeCard recipe={recipeRes} />
-                <div class="scroll">
-                    <List title={"Ingredients"} items={recipeRes.ingredients} />
-                </div>
+                <List title={"Ingredients"} items={recipeRes.ingredients} />
             </div>
             <div class="right">
                 <List title={"Steps"} items={recipeRes.steps} bullets={"number"} />
@@ -79,11 +77,6 @@
         grid-template-rows: auto 1fr;
         gap: 16px;
     }
-
-    .scroll { 
-        max-height: calc(100vh - 59px - 16px - 224px);
-        overflow-y: auto;
-    }
     .title {
         font-size: 13pt;
     }
@@ -92,5 +85,20 @@
         display: grid;
         grid-template-rows: auto 1fr;
         gap: 6px;
+        padding-bottom: 8px;
+    }
+
+        /* iPhone SE */
+    @media (max-width: 640px) {
+        .container {
+            grid-template-columns:  1fr;
+            height: calc(100vh - 41px); /* navbar: 37px | margin top: 4px */
+            overflow-y: scroll;
+            gap: 16px;
+            margin-bottom: 0;
+        }
+        .left {
+            gap: 8px
+        }
     }
 </style>
