@@ -2,16 +2,25 @@
 	import logoSimple from '$lib/assets/logo-simple.svg';
 </script>
 <div class="container">
-<div class="titleContainer">
-    <div class="title">Forkfoli</div>
-    <img src={logoSimple} alt="logo" class="logo" />
-</div>
+    <div class="titleContainer">
+        <div class="title">Forkfoli</div>
+        <img src={logoSimple} alt="logo" class="logo" />
+    </div>
+    <button>
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone-icon lucide-smartphone"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>    
+        View in App
+    </button>
+
 </div>
 <style>
     .container {
         display: grid;
-        justify-items: center;
+        justify-items: left;
         padding: 5px;
+        margin: 0 15%;
+        grid-template-columns: auto auto;
+        align-items: center;
+        justify-content: space-between;
     }
 
     .titleContainer {
@@ -31,5 +40,4 @@
         vertical-align: middle;
         margin-bottom: 5px;
     }
-
 </style>

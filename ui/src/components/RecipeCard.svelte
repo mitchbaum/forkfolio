@@ -3,7 +3,6 @@
     import clock from "$lib/assets/clock.svg"
     import basket from "$lib/assets/basket.svg"
     import list from "$lib/assets/list.bullet.circle.svg"
-    import share from "$lib/assets/square.and.arrow.up.svg"
     import logoSimple from "$lib/assets/logo-simple.svg"
 
     type Props = {
@@ -42,11 +41,16 @@
         </div>
         
         <div class="buttons">
-            <button>View in App</button>
             {#if recipe.sourceUrl}
-                <button>Source Url</button>
+                <button>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-arrow-right-enter-icon lucide-square-arrow-right-enter"><path d="m10 16 4-4-4-4"/><path d="M3 12h11"/><path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/></svg>
+                    Recipe Source
+                </button>
             {/if}
-            <button class="shareBtn"><img src={share} alt=""></button>
+            <button>
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share-icon lucide-share"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
+                Share Fork
+            </button>
         </div>
 
     </div>
@@ -109,13 +113,5 @@
         display: grid;
         grid-template-columns: auto auto auto;
         column-gap: 6px;
-    }
-
-    .shareBtn {
-        display: flex;
-    }
-    .shareBtn img {
-        width: 11px;
-        height: auto;
     }
 </style>

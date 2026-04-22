@@ -48,8 +48,10 @@ button {
     border: none;
     border-radius: 5px;
     padding: 6px 8px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
 }
-
 
 
 

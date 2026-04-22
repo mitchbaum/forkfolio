@@ -8,8 +8,8 @@
     let { title, items, bullets = "default" }: Props = $props()
 </script>
 <div class="container">
-    <div class="title">{title}</div>
-    <div class="items">
+    <div class="title regular">{title}</div>
+    <div class="items light">
         {#each items as item, index}
             <div class="itemContainer">
                 <div class="bullet">
@@ -24,3 +24,22 @@
         {/each}
     </div>
 </div>
+<style>
+    .container {
+        display: grid;
+        grid-template-rows: auto auto;
+        row-gap: 6px;
+    }
+    .title {
+        font-size: 13pt;
+    }
+    .itemContainer {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+    }
+    .itemContainer + .itemContainer {
+    margin-top: 8px;
+}
+    
+</style>

@@ -42,28 +42,29 @@
 
 </script>
 <Navbar />
-<div class="container">
-    <div class="left">
-        <RecipeCard recipe={recipe} />
-        <div class="scroll">
-            <List title={"Ingredients"} items={recipe.ingredients} />
+    <div class="container">
+        <div class="left">
+            <RecipeCard recipe={recipe} />
+            <div class="scroll">
+                <List title={"Ingredients"} items={recipe.ingredients} />
+            </div>
+        </div>
+        <div class="right">
+            <List title={"Steps"} items={recipe.steps} bullets={"number"} />
+            <div class="notes">
+                <div class="title regular">Notes</div>
+                <div class="content light">{recipe.notes}</div>
+            </div>
         </div>
     </div>
-    <div class="right">
-        <List title={"Steps"} items={recipe.steps} bullets={"number"} />
-        <div class="steps">
-            <div class="title">Notes</div>
-            <div class="content">{recipe.notes}</div>
-        </div>
-    </div>
-</div>
+
 
 <style>
     .container {
         display: grid;
-        grid-template-columns: 50% 1fr;
-        gap: 32px;
+        grid-template-columns: min-content 1fr;
         margin: 8px 15% 16px 15%;
+        gap: 48px;
     }
 
     .left {
@@ -72,8 +73,23 @@
         gap: 16px;
     }
 
+    .right {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 16px;
+    }
+
     .scroll { 
         max-height: calc(100vh - 59px - 16px - 224px);
         overflow-y: auto;
+    }
+    .title {
+        font-size: 13pt;
+    }
+
+    .notes {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 6px;
     }
 </style>
