@@ -1,11 +1,9 @@
 
 
 <script lang="ts">
-    import Navbar from "../components/Navbar.svelte";
     import downloadSvg from "$lib/assets/download.svg"
 </script>
 
-<Navbar />
 <div class="card">
     <div class="disclaimer">Get the Forkfolio iPhone app here!</div>
     <img src={downloadSvg} alt="download" class="download" />

@@ -19,6 +19,8 @@
         grid-template-columns: auto auto;
         align-items: center;
         justify-content: space-between;
+        background-color: var(--light-bg);
+        height: var(--nav-height);
     }
 
     .titleContainer {
@@ -41,6 +43,10 @@
 
     /* iPhone SE */
     @media (max-width: 640px) {
+        .container {
+            position: sticky;
+            top: 0;
+        }
         .title {
             font-size: 14pt;
         }

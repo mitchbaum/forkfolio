@@ -1,5 +1,4 @@
 <script lang="ts">
-    import Navbar from "../../components/Navbar.svelte";
     import RecipeCard from "../../components/RecipeCard.svelte";
     import List from "../../components/List.svelte";
     import Error from "../../components/Error.svelte";
@@ -34,7 +33,6 @@
     }
 
 </script>
-<Navbar />
 {#await checkSearchParams()}
     <Loading />
 {:then _} 
@@ -62,14 +60,14 @@
     .container {
         display: grid;
         grid-template-columns: min-content 1fr;
-        margin: 8px 0 16px 0;
         gap: 48px;
     }
 
     .left {
         display: grid;
-        grid-template-rows: auto auto;
+        grid-template-rows: min-content min-content;
         gap: 16px;
+        padding-bottom: 8px;
     }
 
     .right {
@@ -88,14 +86,11 @@
         padding-bottom: 8px;
     }
 
-        /* iPhone SE */
+    /* iPhone SE */
     @media (max-width: 640px) {
         .container {
             grid-template-columns:  1fr;
-            height: calc(100vh - 41px); /* navbar: 37px | margin top: 4px */
-            overflow-y: scroll;
             gap: 16px;
-            margin-bottom: 0;
         }
         .left {
             gap: 8px
@@ -107,5 +102,12 @@
             gap: 24px;
         }
 
+    }
+
+    /* desktop */
+    @media (min-width: 1024px) {
+        .container {
+            gap: 48px;
+        }
     }
 </style>

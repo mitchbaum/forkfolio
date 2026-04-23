@@ -3,15 +3,18 @@
     --olive: #88b04b;
     --brown: #051914;
     --gray: #e8e3d7;
+
+    --nav-height: 55px;
 }
 
 body, html {
     height: 100vh;
     overflow:hidden;
     font-family: 'Source Sans Pro', sans-serif;
-    margin: 4px 4px 0px 4px;
+    margin: 0;
     font-size: 11pt;
     background-color: var(--light-bg);
+    overflow-y: auto;
 }
 
 body {
@@ -68,8 +71,11 @@ button:hover, a:hover {
 
 /* iPhone SE */
 @media (max-width: 640px) {
+    :root {
+        --nav-height: 40px;
+    }
     body {
-        padding: 0;
+        padding: 0 8px;
     }
 
     .card {
@@ -86,14 +92,25 @@ button:hover, a:hover {
 
 /* tablets */
 @media (min-width: 640px) {
-    body, html {
-        margin: 8px 8px 0px 8px;
-    }
-    
+
     body {
-        padding: 0;
+        padding: 0 8px;
     }
 
+}
+
+/* desktop */
+@media (min-width: 1024px) {
+    body {
+        padding: 0 10%;
+    }
+}
+
+/* big desktop */
+@media (min-width: 1500px) {
+    body {
+        padding: 0 15%;
+    }
 }
 
 
