@@ -4,7 +4,7 @@ export type Recipe = {
     imageUrl?: string
     sourceUrl?: string
     ownerName: string
-    ownerUserName: string
+    ownerUsername: string
     ingredients: string[]
     steps: string[]
     notes?: string
@@ -19,7 +19,7 @@ export type RecipeUI = {
     imageUrl?: string
     sourceUrl?: string
     ownerName: string
-    ownerUserName: string    
+    ownerUsername: string    
     ingredients: {data: string, checked: boolean}[]
     steps: string[]
     notes?: string

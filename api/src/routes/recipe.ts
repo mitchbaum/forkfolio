@@ -88,15 +88,17 @@ async function assignCookbooks(userId: string, recipe: Recipe, ids: number[]): P
         unassignedCookbooks
 	}
 }
+
+const { ...recipeColumns } = getTableColumns(models.recipes)
+const recipeWithOwnerSelect = {
+    ...recipeColumns,
+    ownerName: models.users.name,
+    ownerUsername: models.users.username,
+}
+
 const app = new Elysia({ prefix: "recipe" })
 .get('/:recipeId', async ({ params, status }) => {
-    const { ownerId, ...recipeColumns } = getTableColumns(models.recipes)
-
-    const [recipe] = await db.select({
-            ...recipeColumns,
-            ownerName: models.users.name,
-            ownerUserName: models.users.username,
-        })
+    const [recipe] = await db.select(recipeWithOwnerSelect)
         .from(models.recipes)
         .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
         .where(eq(models.recipes.id, params.recipeId))
@@ -145,8 +147,9 @@ const app = new Elysia({ prefix: "recipe" })
     }
 
     // then fetch full data only for those IDs
-    const rows = await db.select({ recipe: models.recipes, cookbooks: models.cookbooks })
+    const rows = await db.select({ recipe: recipeWithOwnerSelect, cookbooks: models.cookbooks })
         .from(models.recipes)
+        .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
         .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.recipeId, models.recipes.id))
         .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
         .where(inArray(models.recipes.id, paginatedIds.map(r => r.id)))
@@ -161,7 +164,7 @@ const app = new Elysia({ prefix: "recipe" })
             recipesMap.get(row.recipe.id).cookbooks.push(row.cookbooks)
         }
     }
-    // console.log("Recipes pagination hit. page:", page)
+    //console.log("Recipes pagination hit:",  Array.from(recipesMap.values()))
     return {
         data: Array.from(recipesMap.values()),
         pagination: {
