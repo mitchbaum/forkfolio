@@ -20,7 +20,7 @@
     "@google/genai": "^1.37.0",
     "@types/pg": "8.15.6",
     "cheerio": "^1.2.0",
-    "drizzle-orm": "0.44.7",
+    "drizzle-orm": "^0.45.2",
     "elysia": "^1.4.15",
     "firebase": "^12.7.0",
     "firebase-admin": "^13.6.0",
