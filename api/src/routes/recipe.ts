@@ -161,7 +161,7 @@ const app = new Elysia({ prefix: "recipe" })
             recipesMap.get(row.recipe.id).cookbooks.push(row.cookbooks)
         }
     }
-    console.log("Recipes pagination hit. page:", page)
+    // console.log("Recipes pagination hit. page:", page)
     return {
         data: Array.from(recipesMap.values()),
         pagination: {
@@ -182,7 +182,7 @@ const app = new Elysia({ prefix: "recipe" })
         console.log(error)
         return status(500, { error: "Server error. Could not generate recipe." })
     }
-    console.log(recipe)
+    // console.log(recipe)
     return recipe
 },{
     body: t.Object({
@@ -228,7 +228,6 @@ const app = new Elysia({ prefix: "recipe" })
     // assign new cookbooks 
     const assignedRes = await assignCookbooks(user.uid, existingRecipe as Recipe, body.cookbooks ?? [])
     if (!assignedRes.success) return status(500, { error: `Could not assign cookbooks (${assignedRes.error}).` })
-    console.log({ ...existingRecipe, cookbooks: assignedRes.assignedCookbooks, unassignedCookbooks: assignedRes.unassignedCookbooks })
     return { ...existingRecipe, cookbooks: assignedRes.assignedCookbooks, unassignedCookbooks: assignedRes.unassignedCookbooks }
 }, {
     params: t.Object({
@@ -254,7 +253,6 @@ const app = new Elysia({ prefix: "recipe" })
     })
 })
 .post('/edit/:recipeId', async ({ params, body, user, status }) => {
-    console.log("editing body:", body)
     const updateData: any = {}
     updateData.isPrivate = body.isPrivate
     if (body.title !== undefined) updateData.title = body.title
