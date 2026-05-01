@@ -7,13 +7,19 @@
     --nav-height: 55px;
 }
 
-body, html {
-    height: 100vh;
+html {
+    height: 100%;
     font-family: 'Source Sans Pro', sans-serif;
     margin: 0;
     font-size: 11pt;
     background-color: var(--light-bg);
+}
+
+body {
+    min-height: 100%;
+    margin: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch; /* smooth momentum scrolling on iOS */
 }
 
 body {
