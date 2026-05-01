@@ -1,14 +1,15 @@
 <script lang="ts">
 	import logoSimple from '$lib/assets/logo-simple.svg';
+    import { onMount } from 'svelte';
 
     let isIOS = $state<boolean>()
 
+    onMount(() => {
+        isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    })
     function open() {
         const appScheme = 'forkfolio://'
-        const appStoreUrl = 'https://apps.apple.com/app/your-app-id'
-        
-        isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
-        
+        const appStoreUrl = 'https://apps.apple.com/app/your-app-id'        
         if (isIOS) {
             // Try to open the app
             window.location.href = appScheme
