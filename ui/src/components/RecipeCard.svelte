@@ -145,14 +145,6 @@
 
     /* iPhone SE */
     @media (max-width: 640px) {
-        img {
-            width: 120px;
-            height: 120px;
-        }
-
-        .title {
-            font-size: 11pt;
-        }
 
         .buttons {
             margin-top: 2px;

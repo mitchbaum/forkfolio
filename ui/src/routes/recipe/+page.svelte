@@ -27,7 +27,6 @@
                 ingredients: checkedIngredients
             }
         } else {
-            console.log("id param missing from url. Navigating back to home page.")
             goto("/")
         }
     }
@@ -93,7 +92,8 @@
             gap: 16px;
         }
         .left {
-            gap: 8px
+            gap: 8px;
+            margin-top: 8px;
         }
     }
     /* tablets */

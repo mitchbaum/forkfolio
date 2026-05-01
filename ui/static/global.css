@@ -59,6 +59,7 @@ button, a {
     gap: 4px;
     align-items: center;
     text-decoration: none;
+    font-size: 11pt;
 }
 
 button, a {
@@ -94,7 +95,7 @@ button:hover, a:hover {
 @media (min-width: 640px) {
 
     body {
-        padding: 0 8px;
+        padding: 0 14px;
     }
 
 }

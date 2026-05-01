@@ -47,12 +47,10 @@
             position: sticky;
             top: 0;
         }
-        .title {
-            font-size: 14pt;
-        }
+
         .logo {
-            height: 22px;
-            margin-bottom: 3px;
+            height: 29px;
+            margin-bottom: 5px;
         }
       
     }
