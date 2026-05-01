@@ -7,7 +7,6 @@
     import * as api from "../../api"
   	import { page } from "$app/state"
     import { goto } from "$app/navigation"
-  import Navbar from "../../components/Navbar.svelte";
 
     let recipeRes = $state<RecipeUI>()
 
@@ -33,6 +32,9 @@
     }
 
 </script>
+<svelte:head>
+    <title>{recipeRes?.title}</title>
+</svelte:head>
 {#await checkSearchParams()}
     <Loading />
 {:then _} 

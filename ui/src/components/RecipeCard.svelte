@@ -33,9 +33,7 @@
 </script>
 
 <div class="card">
-    <div class="left">
-        <img class:error={isError} src={imageSrc} alt={`${recipe.title} Image`} onerror={handleError}>
-    </div>
+    <img class:error={isError} src={imageSrc} alt={`${recipe.title} Image`} onerror={handleError}>
     <div class="right">
         <div class="top">
             <div class="title gloock">{recipe.title}</div>
