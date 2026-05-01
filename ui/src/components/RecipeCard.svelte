@@ -70,7 +70,7 @@
             {/if}
             <button onclick={copyUrl} >
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share-icon lucide-share"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
-                <span style="margin-top: 2px">Share Fork</span>
+                Share Fork
             </button>
         </div>
 
@@ -82,7 +82,7 @@
         display: grid;
         grid-template-columns: min-content auto;
         gap: 16px;
-        width: max-content;
+        min-width: 400px;
         height: min-content;
     }
 
@@ -149,6 +149,7 @@
 
         .card {
             gap: 8px;
+            min-width: unset;
         }
         .buttons {
             margin-top: 2px;
