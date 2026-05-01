@@ -4,7 +4,6 @@
     import basket from "$lib/assets/basket.svg"
     import list from "$lib/assets/list.bullet.circle.svg"
     import logoSimple from "$lib/assets/logo-simple.svg"
-    import logoFull from "$lib/assets/logo-full.svg"
     import toast, { Toaster } from 'svelte-french-toast'
 
     type Props = {
@@ -14,13 +13,13 @@
 
     let imageError = $state<boolean>(false)
 
-    const imageSrc = $derived<string>(recipe.imageUrl || logoFull)
+    const imageSrc = $derived<string>(recipe.imageUrl || logoSimple)
     const isError = $derived<boolean>(imageError || !recipe.imageUrl)
 
     function handleError(e: any) {
         imageError = true;
         e.target.onerror = null;
-        e.target.src = logoFull;
+        e.target.src = logoSimple;
     }
 
     async function copyUrl() {
@@ -108,6 +107,8 @@
 
     img.error {
         object-fit: contain;
+        scale: 0.8;
+
     }
 
     .title {
@@ -141,11 +142,14 @@
         grid-template-columns: auto auto auto;
         column-gap: 6px;
     }
-    
+
 
     /* iPhone SE */
     @media (max-width: 640px) {
 
+        .card {
+            gap: 8px;
+        }
         .buttons {
             margin-top: 2px;
         }

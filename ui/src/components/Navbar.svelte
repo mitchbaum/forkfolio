@@ -14,6 +14,7 @@
 </div>
 <style>
     .container {
+        z-index: 2;
         display: grid;
         justify-items: left;
         grid-template-columns: auto auto;

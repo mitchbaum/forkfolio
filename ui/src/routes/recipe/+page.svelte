@@ -7,6 +7,7 @@
     import * as api from "../../api"
   	import { page } from "$app/state"
     import { goto } from "$app/navigation"
+  import Navbar from "../../components/Navbar.svelte";
 
     let recipeRes = $state<RecipeUI>()
 
@@ -90,6 +91,7 @@
         .container {
             grid-template-columns:  1fr;
             gap: 16px;
+            padding-bottom: 70px;
         }
         .left {
             gap: 8px;

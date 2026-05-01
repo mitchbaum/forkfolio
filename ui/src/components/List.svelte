@@ -41,16 +41,13 @@
         font-size: 13pt;
     }
     .itemContainer {
-        display: flex;
-        gap: 6px;
-        align-items: flex-start;
-    }
-    .itemContainer + .itemContainer {
-        margin-top: 8px;
+        display: grid;
+        grid-template-columns: 17px auto;
+        column-gap: 6px;
+        padding: 6px;
     }
     .strikethrough {
         text-decoration: line-through;
         opacity: 0.5;
     }
-    
 </style>
