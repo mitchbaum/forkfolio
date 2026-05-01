@@ -44,10 +44,6 @@
 
     /* iPhone SE */
     @media (max-width: 640px) {
-        .container {
-            position: sticky;
-            top: 0;
-        }
 
         .logo {
             height: 29px;
