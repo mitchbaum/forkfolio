@@ -95,7 +95,7 @@
     .top {
         display: grid;
         grid-template-rows: auto auto;
-        row-gap: 2px;
+        row-gap: 4px;
     }
 
     img {
@@ -118,7 +118,7 @@
     .about {
         display: grid;
         grid-template-rows: auto auto auto auto auto;
-        row-gap: 3px;
+        row-gap: 4px;
     }
 
     .label {
