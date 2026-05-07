@@ -2,9 +2,11 @@
     "applinks": {
         "details": [
             {
-                "appIDs": ["D3X5488X9R.com.mitchbaumgartner.forkfolio"],
+                "appID": "D3X5488X9R.com.mitchbaumgartner.forkfolio",
                 "components": [
-                    { "/": "*" }
+                    {
+                        "/": "/*"
+                    }
                 ]
             }
         ]
