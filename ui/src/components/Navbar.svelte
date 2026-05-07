@@ -9,15 +9,9 @@
         isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
     })
     function open() {
-        const appStoreUrl = 'https://apps.apple.com/app/your-app-id'        
         if (isIOS) {
             const recipeId = page.url.searchParams.get('id')
             window.location.href = `forkfolio://recipe?id=${recipeId}`
-            
-            // If app isn't installed, fall back to App Store after 2s
-            setTimeout(() => {
-                window.location.href = appStoreUrl
-            }, 2000)
         }
     }
 </script>
