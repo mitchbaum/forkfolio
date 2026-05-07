@@ -1,6 +1,7 @@
 <script lang="ts">
 	import logoSimple from '$lib/assets/logo-simple.svg';
     import { onMount } from 'svelte';
+    import { page } from '$app/state';
 
     let isIOS = $state<boolean>()
 
@@ -8,11 +9,10 @@
         isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
     })
     function open() {
-        const appScheme = 'forkfolio://'
         const appStoreUrl = 'https://apps.apple.com/app/your-app-id'        
         if (isIOS) {
-            // Try to open the app
-            window.location.href = appScheme
+            const recipeId = page.url.searchParams.get('id')
+            window.location.href = `forkfolio://recipe?id=${recipeId}`
             
             // If app isn't installed, fall back to App Store after 2s
             setTimeout(() => {
