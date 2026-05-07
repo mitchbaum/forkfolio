@@ -97,7 +97,8 @@ const recipeWithOwnerSelect = {
 }
 
 const app = new Elysia({ prefix: "recipe" })
-.get('/:recipeId', async ({ params, status }) => {
+.get('/:recipeId', async ({ params, query, status }) => {
+    const firebaseId = query.firebaseId
     const [recipe] = await db.select(recipeWithOwnerSelect)
         .from(models.recipes)
         .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
@@ -105,13 +106,54 @@ const app = new Elysia({ prefix: "recipe" })
 
     if (!recipe) return status(404, { error: "Forked recipe not found." })
     if (recipe.isPrivate) return status(403, { error: "Forked recipe is private." })
-    return recipe
+    if (firebaseId && firebaseId == recipe.ownerId) {
+        // get the cookbooks assigned too
+        const cookbookRows = await db
+            .select({ cookbook: models.cookbooks })
+            .from(models.recipeCookbooks)
+            .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
+            .where(eq(models.recipeCookbooks.recipeId, params.recipeId))
+
+        const cookbooks = cookbookRows
+            .map(row => row.cookbook)
+            .filter(Boolean)
+
+        return { ...recipe, cookbooks }
+    }
+    return { ...recipe, cookbooks: [] }
 }, { 
     params: t.Object({
-        recipeId: t.Number()
+        recipeId: t.Number(),
+    }),
+    query: t.Object({
+        firebaseId: t.Optional(t.String())
     })
 })
 .derive(authDerive)
+.post('/gen', async ({ body, status }) => {
+    let recipe
+    try {
+        recipe = await htmlParser.parseRecipeFromUrl(body.url)
+        if (!recipe.ingredients.length && !recipe.steps.length) {
+            console.log(`asking AI for recipe for url: ${body.url}`)
+            const aiRecipe = await aiRecipeGen.default(body.url)
+            const parsedImageValid = await htmlParser.isValidImageUrl(recipe.imageUrl)
+            recipe = {
+                ...aiRecipe,
+                imageUrl: parsedImageValid ? recipe.imageUrl : await htmlParser.isValidImageUrl(aiRecipe?.imageUrl) ? aiRecipe?.imageUrl : null
+            }
+        }
+    } catch (error: any) {
+        recipe = null
+        console.log(error)
+        return status(500, { error: "Server error. Could not generate recipe." })
+    }
+    return recipe
+},{
+    body: t.Object({
+        url: t.String(),
+    })
+})
 .get('/', async ({ user, query }) => {
     const page = parseInt(query.page ?? '1')
     const limit = parseInt(query.limit ?? '8')
@@ -175,23 +217,7 @@ const app = new Elysia({ prefix: "recipe" })
         }
     }
 })
-.post('/gen', async ({ body, status }) => {
-    let recipe
-    try {
-        // recipe = await aiRecipeGen.default(body.url)
-        recipe = await htmlParser.parseRecipeFromUrl(body.url)
-    } catch (error: any) {
-        recipe = null
-        console.log(error)
-        return status(500, { error: "Server error. Could not generate recipe." })
-    }
-    // console.log(recipe)
-    return recipe
-},{
-    body: t.Object({
-        url: t.String(),
-    })
-})
+
 .post('/new', async ({ body, user, status }) => {
     const [newRecipe] = await db.insert(models.recipes).values({
         ownerId: body.ownerId,
