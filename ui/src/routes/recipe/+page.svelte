@@ -2,61 +2,39 @@
     import RecipeCard from "../../components/RecipeCard.svelte";
     import List from "../../components/List.svelte";
     import Error from "../../components/Error.svelte";
-    import Loading from "../../components/Loading.svelte";
-    import type { RecipeUI } from "../../types";
-    import * as api from "../../api"
-  	import { page } from "$app/state"
-    import { goto } from "$app/navigation"
 
-    let recipeRes = $state<RecipeUI>()
+    let { data } = $props()
 
-    let error = $state<string | null>(null)
-
-    async function checkSearchParams() {
-        if (page.url.searchParams.has("id")) {
-            const recipeId = Number(page.url.searchParams.get("id"))
-            const r = await api.fetchRecipe(recipeId)
-
-            if ('error' in r) return error = r.error
-            const checkedIngredients = r.ingredients.map(i => ({
-                data: i,
-                checked: false
-            }))
-            recipeRes = {
-                ...r,
-                ingredients: checkedIngredients
-            }
-        } else {
-            goto("/")
-        }
-    }
-
+    const recipeRes = data.recipe ? {
+        ...data.recipe,
+        ingredients: data.recipe.ingredients.map((i: string) => ({ data: i, checked: false }))
+    } : null
 </script>
+
 <svelte:head>
-    <title>{recipeRes?.title}</title>
+    <title>{data?.recipe?.title ?? 'Forkfolio'}</title>
+    <meta property="og:title" content={data?.recipe?.title ?? 'Forkfolio'} />
+    <meta property="og:image" content={data?.recipe?.imageUrl ?? ''} />
+    <meta property="og:description" content={'View this recipe on Forkfolio'} />
 </svelte:head>
-{#await checkSearchParams()}
-    <Loading />
-{:then _} 
-    {#if error}
-        <Error message={error} />
-    {:else if recipeRes}
-        <div class="container">
-            <div class="left">
-                <RecipeCard recipe={recipeRes} />
-                <List title={"Ingredients"} items={recipeRes.ingredients} />
-            </div>
-            <div class="right">
-                <List title={"Steps"} items={recipeRes.steps} bullets={"number"} />
-                <div class="notes">
-                    <div class="title regular">Notes</div>
-                    <div class="content light">{recipeRes.notes}</div>
-                </div>
+
+{#if data.error}
+    <Error message={data.error} />
+{:else if recipeRes}
+    <div class="container">
+        <div class="left">
+            <RecipeCard recipe={recipeRes} />
+            <List title={"Ingredients"} items={recipeRes.ingredients} />
+        </div>
+        <div class="right">
+            <List title={"Steps"} items={recipeRes.steps} bullets={"number"} />
+            <div class="notes">
+                <div class="title regular">Notes</div>
+                <div class="content light">{recipeRes.notes}</div>
             </div>
         </div>
-    {/if}
-{/await}
-
+    </div>
+{/if}
 
 <style>
     .container {

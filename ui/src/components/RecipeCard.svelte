@@ -137,7 +137,7 @@
 
     .buttons {
         display: grid;
-        grid-template-columns: auto auto;
+        grid-template-columns: 50% 50%;
         column-gap: 6px;
     }
 

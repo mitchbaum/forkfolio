@@ -55,6 +55,7 @@ body {
 
 button, a {
     cursor: pointer;
+    font-family: 'Source Sans Pro', sans-serif;
     background-color: var(--olive);
     color: white;
     border: none;
