@@ -217,7 +217,6 @@ const app = new Elysia({ prefix: "recipe" })
         }
     }
 })
-
 .post('/new', async ({ body, user, status }) => {
     const [newRecipe] = await db.insert(models.recipes).values({
         ownerId: body.ownerId,
