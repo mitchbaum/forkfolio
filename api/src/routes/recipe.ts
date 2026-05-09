@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, inArray, sql, desc, asc, getTableColumns } from 'drizzle-orm'
+import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import * as htmlParser from "../lib/htmlParser"
 import { authDerive } from "../lib/authMiddleware";
@@ -117,7 +117,6 @@ const app = new Elysia({ prefix: "recipe" })
         const cookbooks = cookbookRows
             .map(row => row.cookbook)
             .filter(Boolean)
-
         return { ...recipe, cookbooks }
     }
     return { ...recipe, cookbooks: [] }
@@ -216,6 +215,39 @@ const app = new Elysia({ prefix: "recipe" })
             hasMore: offset + limit < total
         }
     }
+})
+.get('/search', async ({ query, user }) => {
+    console.log("searching for: ", query.q)
+    const results = await db
+        .select(recipeWithOwnerSelect)
+        .from(models.recipes)
+        .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
+        .where(and(
+            eq(models.recipes.ownerId, user.uid),
+            ilike(models.recipes.title, `%${query.q}%`)
+        ))
+        .limit(20)
+        if (results.length === 0) return []
+
+    const rows = await db
+        .select({ recipeId: models.recipeCookbooks.recipeId, cookbook: models.cookbooks })
+        .from(models.recipeCookbooks)
+        .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
+        .where(inArray(models.recipeCookbooks.recipeId, results.map(r => r.id)))
+
+    const cookbookMap = new Map<number, any[]>()
+    for (const row of rows) {
+        if (!cookbookMap.has(row.recipeId)) cookbookMap.set(row.recipeId, [])
+        if (row.cookbook) cookbookMap.get(row.recipeId)!.push(row.cookbook)
+    }
+    return results.map(recipe => ({
+        ...recipe,
+        cookbooks: cookbookMap.get(recipe.id) ?? []
+    }))
+}, {
+    query: t.Object({
+        q: t.String()
+    })
 })
 .post('/new', async ({ body, user, status }) => {
     const [newRecipe] = await db.insert(models.recipes).values({
