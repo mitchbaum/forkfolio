@@ -69,22 +69,33 @@ for (const match of jsonLdMatches) {
     });
   }
 
+  const cleanText = (text: string) => text
+    .replace(/<[^>]*>/g, '')
+    .replace(/\n\s*\n/g, ' ')
+    .replace(/\s+/g, ' ')
+    // strip photo credit attributions at the end
+    .replace(/\s*\/\s*Food Styling:.+$/i, '')
+    .replace(/\s*\/\s*Prop Styling:.+$/i, '')
+    .replace(/\s*\/\s*Photo by:.+$/i, '')
+    .replace(/\s+[A-Z][a-z]+\s+[A-Z][a-z]+$/, '') // strip trailing "First Last" name
+    .trim()
+
   // --- Steps ---
   const steps: string[] = [];
   if (jsonLd?.recipeInstructions) {
-    for (const step of jsonLd.recipeInstructions) {
-      if (typeof step === 'string') steps.push(step);
-      else if (step['@type'] === 'HowToStep') steps.push(step.text);
-      else if (step['@type'] === 'HowToSection') {
-        step.itemListElement?.forEach((s: any) => steps.push(s.text));
+      for (const step of jsonLd.recipeInstructions) {
+          if (typeof step === 'string') steps.push(cleanText(step));
+          else if (step['@type'] === 'HowToStep') steps.push(cleanText(step.text));
+          else if (step['@type'] === 'HowToSection') {
+              step.itemListElement?.forEach((s: any) => steps.push(cleanText(s.text)));
+          }
       }
-    }
   }
   if (steps.length === 0) {
-    $('[class*="instruction"] li, [class*="step"] li, [itemprop="recipeInstructions"] li').each((_, el) => {
-      const text = $(el).text().trim().replace(/^[^\w\d½⅓⅔¼¾⅛⅜⅝⅞]+/, '').trim()
-      if (text) steps.push(text);
-    });
+      $('[class*="instruction"] li, [class*="step"] li, [itemprop="recipeInstructions"] li').each((_, el) => {
+          const text = cleanText($(el).text()).replace(/^[^\w\d½⅓⅔¼¾⅛⅜⅝⅞]+/, '').trim()
+          if (text) steps.push(text);
+      });
   }
 
   // --- Notes ---
