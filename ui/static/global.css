@@ -76,6 +76,10 @@ button:hover, a:hover {
     opacity: 0.9;
 }
 
+input[type="checkbox"] {
+    cursor: pointer;
+}
+
 /* iPhone SE */
 @media (max-width: 640px) {
     :root {

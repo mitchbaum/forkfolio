@@ -7,25 +7,35 @@
     }
 
     let { title, items, bullets = "default" }: Props = $props()
+
 </script>
 <div class="container">
     <div class="title regular">{title}</div>
     <div class="items light">
         {#each items as item, index}
-            <div class="itemContainer" onclick={() => (item as ChecklistItem).checked = !(item as ChecklistItem).checked}>
+            {@const text = bullets == "number" ? item : (item as ChecklistItem).data}
+            {@const isSection = text.startsWith("SEC:")}
+            {@const displayText = isSection ? text.replace("SEC:", "").trim() : text}
+            {@const visibleIndex = items.slice(0, index + 1).filter(i => {
+                    const text = bullets == "number" ? i : (i as ChecklistItem).data
+                    return !text.startsWith("SEC:")
+                }).length
+            }
+            <div class="itemContainer {isSection ? "oneColumn" : ""}" onclick={() => (item as ChecklistItem).checked = !(item as ChecklistItem).checked}>
                 <div class="bullet">
                     {#if bullets == "number"}
-                        {index+1}.
+                        {#if !isSection}
+                            {visibleIndex}.
+                        {/if}
                     {:else}
-                        <input type="checkbox" checked={(item as ChecklistItem).checked} />
+                         {#if !isSection}
+                            <input type="checkbox" checked={(item as ChecklistItem).checked} />
+                        {/if}
                     {/if}
                 </div>
-                <div class="item" class:strikethrough={(item as ChecklistItem).checked}>
-                    {#if bullets == "number"}
-                        {item}
-                    {:else}
-                        {(item as ChecklistItem).data}
-                    {/if}
+                
+                <div class="item {isSection ? "regular" : ""}" class:strikethrough={(item as ChecklistItem).checked}>
+                        {displayText}
                 </div>
             </div>
         {/each}
@@ -45,6 +55,10 @@
         grid-template-columns: 17px auto;
         column-gap: 6px;
         padding: 6px;
+        cursor: pointer;
+    }
+    .oneColumn {
+        grid-template-columns: auto;
     }
     .strikethrough {
         text-decoration: line-through;
