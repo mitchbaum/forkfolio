@@ -87,16 +87,24 @@ for (const match of jsonLdMatches) {
           if (typeof step === 'string') steps.push(cleanText(step));
           else if (step['@type'] === 'HowToStep') steps.push(cleanText(step.text));
           else if (step['@type'] === 'HowToSection') {
-              step.itemListElement?.forEach((s: any) => steps.push(cleanText(s.text)));
+            // add the section name as a SEC: prefix
+            if (step.name) steps.push(`SEC:${step.name}`)
+            step.itemListElement?.forEach((s: any) => steps.push(cleanText(s.text)));
           }
       }
   }
   if (steps.length === 0) {
-      $('[class*="instruction"] li, [class*="step"] li, [itemprop="recipeInstructions"] li').each((_, el) => {
-          const text = cleanText($(el).text()).replace(/^[^\w\d½⅓⅔¼¾⅛⅜⅝⅞]+/, '').trim()
-          if (text) steps.push(text);
-      });
-  }
+    $('[class*="instruction"], [class*="step"], [itemprop="recipeInstructions"]').each((_, el) => {
+        const tag = el.tagName?.toLowerCase()
+        if (['h2', 'h3', 'h4', 'h5'].includes(tag)) {
+            const text = $(el).text().trim()
+            if (text && text.toLowerCase() !== "instructions") steps.push(`SEC:${text}`)
+        } else if (tag === 'li') {
+            const text = cleanText($(el).text()).replace(/^[^\w\d½⅓⅔¼¾⅛⅜⅝⅞]+/, '').trim()
+            if (text) steps.push(text)
+        }
+    })
+}
 
   // --- Notes ---
   const notes =
@@ -104,6 +112,7 @@ for (const match of jsonLdMatches) {
     $('[class*="notes"], [class*="description"], [itemprop="description"]').first().text().trim() ||
     $('meta[name="description"]').attr('content') ||
     null;
+  console.log({ title, imageUrl, ingredients, steps, notes })
   return { title, imageUrl, ingredients, steps, notes };
 }
 
