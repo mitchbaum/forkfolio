@@ -5,10 +5,10 @@
 
     let { data } = $props()
 
-    const recipeRes = data.recipe ? {
+    let recipeRes = $state(data.recipe ? {
         ...data.recipe,
         ingredients: data.recipe.ingredients.map((i: string) => ({ data: i, checked: false }))
-    } : null
+    } : null)
 </script>
 
 <svelte:head>
