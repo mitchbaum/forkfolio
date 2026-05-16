@@ -2,6 +2,7 @@ import { Elysia } from "elysia";
 import { cors } from '@elysiajs/cors'
 import usersRoute from './routes/users'
 import recipeRoute from './routes/recipe'
+import forkRoute from './routes/fork'
 import cookbookRoute from './routes/cookbook'
 
 const PORT = 3003
@@ -15,6 +16,7 @@ let app = new Elysia()
     .use(usersRoute)
 	.use(recipeRoute)
 	.use(cookbookRoute)
+	.use(forkRoute)
 	.listen({
 		port: PORT,
 		idleTimeout: 90,
