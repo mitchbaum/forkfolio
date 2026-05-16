@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike } from 'drizzle-orm'
+import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike, or } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import * as htmlParser from "../lib/htmlParser"
 import { authDerive } from "../lib/authMiddleware";
@@ -167,17 +167,29 @@ const app = new Elysia({ prefix: "recipe" })
 
     const { column, direction } = sortMap[query.sort ?? ''] ?? { column: models.recipes.updatedAt, direction: 'desc' }
     const orderBy = direction === 'asc' ? asc(column) : desc(column)
+
+    // get forked recipe IDs for this user
+    const forkedRows = await db
+        .select({ recipeId: models.forkedRecipes.recipeId })
+        .from(models.forkedRecipes)
+        .where(eq(models.forkedRecipes.userId, user.uid))
+
+    const forkedIds = forkedRows.map(r => r.recipeId)
+
+    // total count includes owned + forked
+    const ownedWhere = eq(models.recipes.ownerId, user.uid)
+    const combinedWhere = forkedIds.length > 0 ? or(ownedWhere, inArray(models.recipes.id, forkedIds)) : ownedWhere
     
     const [{ total } = { total: 0 }] = await db
         .select({ total: sql<number>`COUNT(*)`.mapWith(Number) })
         .from(models.recipes)
-        .where(eq(models.recipes.ownerId, user.uid))
+        .where(combinedWhere)
 
-        // paginate unique recipe IDs first
+    // paginate unique recipe IDs first
     const paginatedIds = await db
         .select({ id: models.recipes.id })
         .from(models.recipes)
-        .where(eq(models.recipes.ownerId, user.uid))
+        .where(combinedWhere)
         .orderBy(orderBy)
         .limit(limit)
         .offset(offset)
@@ -218,16 +230,29 @@ const app = new Elysia({ prefix: "recipe" })
 })
 .get('/search', async ({ query, user }) => {
     console.log("searching for: ", query.q)
+    const forkedRows = await db
+        .select({ recipeId: models.forkedRecipes.recipeId })
+        .from(models.forkedRecipes)
+        .where(eq(models.forkedRecipes.userId, user.uid))
+
+    const forkedIds = forkedRows.map(r => r.recipeId)
+
+    const combinedWhere = and(
+        or(
+            eq(models.recipes.ownerId, user.uid),
+            forkedIds.length > 0 ? inArray(models.recipes.id, forkedIds) : sql`false`
+        ),
+        ilike(models.recipes.title, `%${query.q}%`)
+    )
+
     const results = await db
         .select(recipeWithOwnerSelect)
         .from(models.recipes)
         .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
-        .where(and(
-            eq(models.recipes.ownerId, user.uid),
-            ilike(models.recipes.title, `%${query.q}%`)
-        ))
+        .where(combinedWhere)
         .limit(20)
-        if (results.length === 0) return []
+    
+    if (results.length === 0) return []
 
     const rows = await db
         .select({ recipeId: models.recipeCookbooks.recipeId, cookbook: models.cookbooks })
