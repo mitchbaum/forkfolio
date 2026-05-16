@@ -13,17 +13,22 @@ async function usernameExists(username: string) {
 
 const app = new Elysia({ prefix: "users" })
 .get('/:firebaseId', async ({ params, status }) => {
-	const [row] = await db.select({ user: models.users, createdCount: count(models.recipes.id)})
-		.from(models.users)
-		.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
-		.where(eq(models.users.firebaseId, params.firebaseId))
-		.groupBy(models.users.id)
+	const [row] = await db.select({ 
+		user: models.users, 
+		createdCount: count(models.recipes.id), 
+		forkedCount: count(models.forkedRecipes.userId)
+	})
+	.from(models.users)
+	.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
+	.leftJoin(models.forkedRecipes, eq(models.forkedRecipes.userId, models.users.firebaseId))
+	.where(eq(models.users.firebaseId, params.firebaseId))
+	.groupBy(models.users.id)
 	if (!row) return status(404)
 	return {
 		name: row.user.name,
 		username: row.user.username,
 		createdCount: row.createdCount,
-		forkedCount: row.createdCount
+		forkedCount: row.forkedCount
 	}
 }, { 
 	params: t.Object({
@@ -67,16 +72,21 @@ const app = new Elysia({ prefix: "users" })
 // These endpoints require Firebase auth
 .derive(authDerive)
 .get('/me/:firebaseId', async ({ params, status }) => {
-	const [row] = await db.select({ user: models.users, createdCount: count(models.recipes.id)})
-		.from(models.users)
-		.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
-		.where(eq(models.users.firebaseId, params.firebaseId))
-		.groupBy(models.users.id)
+	const [row] = await db.select({ 
+		user: models.users, 
+		createdCount: count(models.recipes.id),
+		forkedCount: count(models.forkedRecipes.userId)
+	})
+	.from(models.users)
+	.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
+	.leftJoin(models.forkedRecipes, eq(models.forkedRecipes.userId, models.users.firebaseId))
+	.where(eq(models.users.firebaseId, params.firebaseId))
+	.groupBy(models.users.id)
 	if (!row) return status(404)
 	return {
 		...row.user,
 		createdCount: row.createdCount,
-		forkedCount: row.createdCount
+		forkedCount: row.forkedCount
 	}
 }, { 
 	params: t.Object({
