@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, sql, inArray } from 'drizzle-orm'
+import { eq, and, sql, inArray, or } from 'drizzle-orm'
 import { authDerive } from "../lib/authMiddleware";
 
 const app = new Elysia({ prefix: "cookbook" })
@@ -33,15 +33,27 @@ const app = new Elysia({ prefix: "cookbook" })
 
     if (recipeIds.length === 0) return []
 
+    const forkedRows = await db
+        .select({ recipeId: models.forkedRecipes.recipeId })
+        .from(models.forkedRecipes)
+        .where(eq(models.forkedRecipes.userId, user.uid))
+
+    const forkedIds = forkedRows.map(r => r.recipeId)
+
+    const combinedWhere = and(
+        inArray(models.recipes.id, recipeIds.map(r => r.recipeId)),
+        or(
+            eq(models.recipes.ownerId, user.uid),
+            forkedIds.length > 0 ? inArray(models.recipes.id, forkedIds) : sql`false`
+        )
+    )
+
     // Then get all those recipes with ALL their cookbooks
     const rows = await db.select({ recipe: models.recipes, cookbook: models.cookbooks })
         .from(models.recipes)
         .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.recipeId, models.recipes.id))
         .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
-        .where(and(
-            eq(models.recipes.ownerId, user.uid),
-            inArray(models.recipes.id, recipeIds.map(r => r.recipeId))
-        ))
+        .where(combinedWhere)
 
     const recipesMap = new Map<number, any>()
     for (const row of rows) {
