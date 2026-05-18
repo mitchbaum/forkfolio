@@ -384,5 +384,4 @@ const app = new Elysia({ prefix: "recipe" })
         recipeId: t.String()
     })
 })
-
 export default app
