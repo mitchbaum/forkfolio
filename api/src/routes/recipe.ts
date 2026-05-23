@@ -229,7 +229,6 @@ const app = new Elysia({ prefix: "recipe" })
     }
 })
 .get('/search', async ({ query, user }) => {
-    console.log("searching for: ", query.q)
     const forkedRows = await db
         .select({ recipeId: models.forkedRecipes.recipeId })
         .from(models.forkedRecipes)

@@ -112,7 +112,6 @@ for (const match of jsonLdMatches) {
     $('[class*="notes"], [class*="description"], [itemprop="description"]').first().text().trim() ||
     $('meta[name="description"]').attr('content') ||
     null;
-  console.log({ title, imageUrl, ingredients, steps, notes })
   return { title, imageUrl, ingredients, steps, notes };
 }
 
