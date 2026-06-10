@@ -342,7 +342,7 @@ const app = new Elysia({ prefix: "recipe" })
     if (body.title !== undefined) updateData.title = body.title
     if (body.ingredients !== undefined) updateData.ingredients = body.ingredients
     if (body.steps !== undefined) updateData.steps = body.steps
-    if (body.notes !== undefined) updateData.notes = body.notes
+    updateData.notes = body.notes == undefined ? null : body.notes
     if (Object.keys(updateData).length === 0) {
         return status(400, { error: "No fields provided to update." });
     }
