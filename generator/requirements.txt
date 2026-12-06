@@ -1,0 +1,3 @@
+fastapi
+uvicorn[standard]
+recipe-scrapers==15.14.0
