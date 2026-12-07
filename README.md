@@ -26,5 +26,8 @@ API:
   - .post() create recipe, edit recipe, generate recipe, create user, create cookbook, edit cookbook
   - .delete() delete recipe, delete cookbook, remove fork, delete user
 
+Generator:
+  - Python recipe generator service: POST a recipe URL, get structured JSON back
+
 ## How To Use
 Example url: https://my-forkfolio.vercel.app/recipe?id=1

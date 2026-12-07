@@ -4,6 +4,7 @@ import * as models from "../db/models"
 import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike, or } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import * as htmlParser from "../lib/htmlParser"
+import * as recipeGen from "../lib/recipeGen"
 import { authDerive } from "../lib/authMiddleware";
 import type { Cookbook, Recipe } from "../types";
 
@@ -132,11 +133,11 @@ const app = new Elysia({ prefix: "recipe" })
 .post('/gen', async ({ body, status }) => {
     let recipe
     try {
-        recipe = await htmlParser.parseRecipeFromUrl(body.url)
+        recipe = await recipeGen.contentsJson(body.url)
         if (!recipe.ingredients.length && !recipe.steps.length) {
             console.log(`asking AI for recipe for url: ${body.url}`)
             const aiRecipe = await aiRecipeGen.default(body.url)
-            const parsedImageValid = await htmlParser.isValidImageUrl(recipe.imageUrl)
+            const parsedImageValid = await recipeGen.isValidImageUrl(recipe.imageUrl)
             recipe = {
                 ...aiRecipe,
                 imageUrl: parsedImageValid ? recipe.imageUrl : await htmlParser.isValidImageUrl(aiRecipe?.imageUrl) ? aiRecipe?.imageUrl : null

@@ -12,6 +12,7 @@ import socket
 import subprocess
 from urllib.parse import quote, urlparse
 
+from bs4 import BeautifulSoup
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 from recipe_scrapers import scrape_html
@@ -85,6 +86,7 @@ def is_blocked(status: str, body: str) -> bool:
 
 def fetch_from_wayback(url: str) -> str | None:
     """Return the Internet Archive's most recent saved copy of a page, or None.
+
     Used only when the live site blocks us. The copy can be out of date.
     """
     try:
@@ -138,6 +140,95 @@ def clean_list(items) -> list[str]:
             out.append(text)
     return out
 
+SEC_PREFIX = "SEC:"
+GENERIC_SECTION_NAMES = {"steps", "instructions", "directions", "method", "ingredients"}
+
+def section_label(name) -> str | None:
+    """Turn a section heading into a 'SEC:Heading' marker, or None if it's generic/empty."""
+    label = " ".join(str(name or "").split()).rstrip(":").strip()
+    if not label or label.lower() in GENERIC_SECTION_NAMES:
+        return None
+    return SEC_PREFIX + label
+
+
+def grouped_ingredients(scraper) -> list[str]:
+    """Ingredients with 'SEC:' markers where the page groups them (e.g. 'For the sauce')."""
+    out: list[str] = []
+    for group in safe(scraper.ingredient_groups, []):
+        items = clean_list(group.ingredients)
+        if not items:
+            continue
+        label = section_label(group.purpose)
+        if label:
+            out.append(label)
+        out.extend(items)
+    return out or clean_list(safe(scraper.ingredients, []))
+
+
+def is_type(node: dict, type_name: str) -> bool:
+    kind = node.get("@type")
+    return type_name in kind if isinstance(kind, list) else kind == type_name
+
+
+def find_recipe_node(node):
+    if isinstance(node, list):
+        for item in node:
+            found = find_recipe_node(item)
+            if found:
+                return found
+        return None
+    if not isinstance(node, dict):
+        return None
+    if is_type(node, "Recipe"):
+        return node
+    return find_recipe_node(node.get("@graph"))
+
+
+def collect_steps(node, out: list[str]) -> None:
+    if not node:
+        return
+    if isinstance(node, str):
+        # only <br>, </p> and </li> start a new line; inline tags like <b> stay in the step
+        text = re.sub(r"(?i)<br\s*/?>|</p>|</li>", "\n", node)
+        text = BeautifulSoup(text, "html.parser").get_text()
+        out.extend(clean_list(text.splitlines()))
+    elif isinstance(node, list):
+        for item in node:
+            collect_steps(item, out)
+    elif isinstance(node, dict):
+        if is_type(node, "HowToSection") or "itemListElement" in node:
+            inner: list[str] = []
+            collect_steps(node.get("itemListElement"), inner)
+            if inner:
+                label = section_label(node.get("name"))
+                if label:
+                    out.append(label)
+                out.extend(inner)
+        else:
+            text = node.get("text") or node.get("name")
+            if isinstance(text, str):
+                collect_steps(text, out)
+
+
+def steps_with_sections(html: str, fallback: list[str]) -> list[str]:
+    """Read HowToSection groups from the page's JSON-LD. The library's instructions_list()
+    is flat, so use this only when the page actually has named sections."""
+    soup = BeautifulSoup(html, "html.parser")
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or script.get_text())
+        except ValueError:
+            continue
+        recipe = find_recipe_node(data)
+        if not recipe:
+            continue
+        steps: list[str] = []
+        collect_steps(recipe.get("recipeInstructions"), steps)
+        if any(s.startswith(SEC_PREFIX) for s in steps):
+            return steps
+        break
+    return fallback
+
 
 @app.post("/recipe/gen", response_model=GenResponse, dependencies=[Depends(require_key)])
 def generate(req: GenRequest) -> GenResponse:
@@ -151,8 +242,8 @@ def generate(req: GenRequest) -> GenResponse:
         raise HTTPException(400, f"Could not parse recipe ({type(e).__name__})")
 
     title = safe(scraper.title)
-    ingredients = clean_list(safe(scraper.ingredients, []))
-    steps = clean_list(safe(scraper.instructions_list, []))
+    ingredients = grouped_ingredients(scraper)
+    steps = steps_with_sections(html, clean_list(safe(scraper.instructions_list, [])))
 
     if not title and not ingredients and not steps:
         raise HTTPException(400, "No recipe found on that page")
