@@ -81,7 +81,9 @@ def curl_get(url: str) -> tuple[str, str]:
 
 
 def is_blocked(status: str, body: str) -> bool:
-    return status in ("403", "429", "503") or "Just a moment..." in body[:2000]
+    if "Just a moment..." in body[:2000]:
+        return True
+    return status not in ("200", "404", "410")
 
 
 def fetch_from_wayback(url: str) -> str | None:
