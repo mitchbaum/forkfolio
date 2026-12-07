@@ -3,7 +3,6 @@ import { db } from '../db/db';
 import * as models from "../db/models"
 import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike, or } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
-import * as htmlParser from "../lib/htmlParser"
 import * as recipeGen from "../lib/recipeGen"
 import { authDerive } from "../lib/authMiddleware";
 import type { Cookbook, Recipe } from "../types";
@@ -140,7 +139,7 @@ const app = new Elysia({ prefix: "recipe" })
             const parsedImageValid = await recipeGen.isValidImageUrl(recipe.imageUrl)
             recipe = {
                 ...aiRecipe,
-                imageUrl: parsedImageValid ? recipe.imageUrl : await htmlParser.isValidImageUrl(aiRecipe?.imageUrl) ? aiRecipe?.imageUrl : null
+                imageUrl: parsedImageValid ? recipe.imageUrl : await recipeGen.isValidImageUrl(aiRecipe?.imageUrl) ? aiRecipe?.imageUrl : null
             }
         }
     } catch (error: any) {
