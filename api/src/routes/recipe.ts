@@ -333,7 +333,7 @@ const app = new Elysia({ prefix: "recipe" })
         recipeId: t.String()
     }),
     body: t.Object({
-        imageUrl: t.String(),
+        imageUrl: t.Nullable(t.String()),
     })
 })
 .post('/edit/:recipeId', async ({ params, body, user, status }) => {
