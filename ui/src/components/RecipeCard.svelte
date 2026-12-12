@@ -47,7 +47,7 @@
                     <div class="createdAt">{new Date(recipe.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</div>
                 </div>
                 <div class="label">
-                    <div class="icon"><img class="icon" src={basket} alt=""> </div>
+                    <div class="icon"><img class="icon" src={basket} alt="" style="border-radius: unset;"> </div>
                     <div class="count">{recipe.ingredients.length} Ingredients</div>
                 </div>
                 <div class="label">
