@@ -75,7 +75,7 @@ const app = new Elysia({ prefix: "users" })
 	const [row] = await db.select({ 
 		user: models.users, 
 		createdCount: countDistinct(models.recipes.id),
-		forkedCount: countDistinct(models.forkedRecipes.userId)
+		forkedCount: countDistinct(models.forkedRecipes.recipeId)
 	})
 	.from(models.users)
 	.leftJoin(models.recipes, eq(models.recipes.ownerId, models.users.firebaseId))
