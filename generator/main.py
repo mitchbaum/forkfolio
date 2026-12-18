@@ -43,32 +43,6 @@ class GenResponse(BaseModel):
     steps: list[str]
     notes: list[str]
 
-def _wayback_timestamp(url: str) -> str | None:
-    """Latest successful (200) snapshot timestamp via the CDX API."""
-    cdx = (
-        "https://web.archive.org/cdx/search/cdx"
-        f"?url={quote(url, safe='')}&output=json&limit=-1"
-        "&filter=statuscode:200&fl=timestamp"
-    )
-    status, body = curl_get(cdx)
-    if status != "200":
-        logger.warning("wayback cdx status=%s url=%s", status, url)
-        return None
-    rows = json.loads(body)          # [["timestamp"], ["20240101123456"]]
-    return rows[-1][0] if len(rows) > 1 else None
-
-
-def _wayback_timestamp_fallback(url: str) -> str | None:
-    """Older 'available' API, used if CDX finds nothing."""
-    status, body = curl_get(f"https://archive.org/wayback/available?url={quote(url, safe='')}")
-    if status != "200":
-        logger.warning("wayback available status=%s url=%s", status, url)
-        return None
-    closest = json.loads(body).get("archived_snapshots", {}).get("closest")
-    if closest and closest.get("available") and closest.get("status") == "200":
-        return closest["timestamp"]
-    return None
-
 def require_key(x_api_key: str | None = Header(default=None)) -> None:
     if not INTERNAL_API_KEY:
         raise HTTPException(503, "Service not configured")
@@ -115,39 +89,37 @@ def curl_get(url: str) -> tuple[str, str]:
 
 
 def is_blocked(status: str, body: str) -> bool:
-    logger.info("is_blocked check: status=%s body_len=%d snippet=%r",
-                status, len(body), body[:150])
     if "Just a moment..." in body[:2000]:
         return True
     return status not in ("200", "404", "410")
 
 
 def fetch_from_wayback(url: str) -> str | None:
-    try:
-        ts = _wayback_timestamp(url) or _wayback_timestamp_fallback(url)
-    except (HTTPException, ValueError, KeyError, IndexError, TypeError) as e:
-        logger.warning("wayback lookup error url=%s err=%r", url, e)
-        return None
-    if not ts:
-        logger.info("wayback: no snapshot url=%s", url)
-        return None
+    snapshot = f"https://web.archive.org/web/2id_/{url}"
+    delays = [0, 5, 12]   # seconds to wait before each attempt
 
-    snapshot = f"https://web.archive.org/web/{ts}id_/{url}"
-    delays = [0, 4, 10]                      # seconds before each try
     for attempt, delay in enumerate(delays):
-        time.sleep(delay)
+        if delay:
+            time.sleep(delay)
         try:
             status, html = curl_get(snapshot)
         except HTTPException as e:
-            logger.warning("wayback fetch error attempt=%d err=%r", attempt, e)
-            continue
-        if status == "200" and not is_blocked(status, html):
-            return html
-        logger.warning("wayback snapshot status=%s attempt=%d ts=%s", status, attempt, ts)
-        if status not in ("429", "503"):     # only retry rate-limit/overload
+            logger.warning("wayback fetch error attempt=%d err=%r", attempt, e.detail)
+            if "curl: (7)" in str(e.detail):      # connect failure: retry
+                continue
+            return None                            # timeout etc: don't retry
+        if status == "200":
+            if not is_blocked(status, html) and _looks_like_recipe(html):
+                return html
+            logger.warning("wayback snapshot not a recipe url=%s", url)
+            return None
+        logger.warning("wayback status=%s attempt=%d url=%s", status, attempt, url)
+        if status not in ("429", "503"):           # only retry rate limit/overload
             return None
     return None
 
+def _looks_like_recipe(html: str) -> bool:
+    return '"@type":"Recipe"' in html or '"@type": "Recipe"' in html or "application/ld+json" in html
 
 def fetch_html(url: str) -> str:
     status, body = curl_get(url)
