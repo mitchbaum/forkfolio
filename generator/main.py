@@ -16,10 +16,6 @@ from bs4 import BeautifulSoup
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 from recipe_scrapers import scrape_html
-
-from fastapi import Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 import logging
 
 logger = logging.getLogger("uvicorn.error")
@@ -303,14 +299,6 @@ def generate(req: GenRequest) -> GenResponse:
         steps=steps,
         notes=clean_list(safe(scraper.notes, [])),
     )
-
-@app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    body = await request.body()
-    logger.error("422 on %s | errors=%s | content-type=%s | body=%s",
-                 request.url.path, exc.errors(),
-                 request.headers.get("content-type"), body[:2000])
-    return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 @app.get("/health")
 def health() -> dict:
