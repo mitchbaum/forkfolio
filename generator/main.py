@@ -93,29 +93,64 @@ def is_blocked(status: str, body: str) -> bool:
         return True
     return status not in ("200", "404", "410")
 
+def _latest_200_timestamp(url: str) -> str | None:
+    cdx = (
+        "https://web.archive.org/cdx/search/cdx"
+        f"?url={quote(url, safe='')}&output=json&fl=timestamp"
+        "&filter=statuscode:200&limit=-1"
+    )
+    status, body = curl_get(cdx)
+    if status != "200":
+        logger.warning("wayback cdx status=%s url=%s", status, url)
+        return None
+    rows = json.loads(body)            # [["timestamp"], ["20240101123456"]]
+    return rows[-1][0] if len(rows) > 1 else None
 
-def fetch_from_wayback(url: str) -> str | None:
-    snapshot = f"https://web.archive.org/web/2id_/{url}"
-    delays = [0, 5, 12]   # seconds to wait before each attempt
 
-    for attempt, delay in enumerate(delays):
+def _wayback_get(snapshot: str) -> tuple[str, str] | None:
+    """One snapshot fetch with the 429/503 backoff. Returns (status, html) or None."""
+    for attempt, delay in enumerate([0, 5, 12]):
         if delay:
             time.sleep(delay)
         try:
             status, html = curl_get(snapshot)
         except HTTPException as e:
             logger.warning("wayback fetch error attempt=%d err=%r", attempt, e.detail)
-            if "curl: (7)" in str(e.detail):      # connect failure: retry
+            if "curl: (7)" in str(e.detail):
                 continue
-            return None                            # timeout etc: don't retry
-        if status == "200":
-            if not is_blocked(status, html) and _looks_like_recipe(html):
-                return html
-            logger.warning("wayback snapshot not a recipe url=%s", url)
             return None
-        logger.warning("wayback status=%s attempt=%d url=%s", status, attempt, url)
-        if status not in ("429", "503"):           # only retry rate limit/overload
-            return None
+        if status in ("429", "503"):
+            logger.warning("wayback status=%s attempt=%d", status, attempt)
+            continue
+        return status, html
+    return None
+
+def fetch_from_wayback(url: str) -> str | None:
+    # 1) fast path: closest capture, whatever its status was
+    result = _wayback_get(f"https://web.archive.org/web/2id_/{url}")
+    if result:
+        status, html = result
+        if status == "200" and not is_blocked(status, html) and _looks_like_recipe(html):
+            return html
+        logger.warning("wayback closest capture unusable status=%s url=%s", status, url)
+
+    # 2) closest capture was a block page: find the latest capture that was a real 200
+    try:
+        ts = _latest_200_timestamp(url)
+    except (HTTPException, ValueError, IndexError, TypeError) as e:
+        logger.warning("wayback cdx error url=%s err=%r", url, e)
+        return None
+    if not ts:
+        logger.info("wayback: no 200 capture exists url=%s", url)
+        return None
+
+    result = _wayback_get(f"https://web.archive.org/web/{ts}id_/{url}")
+    if result:
+        status, html = result
+        if status == "200" and not is_blocked(status, html) and _looks_like_recipe(html):
+            logger.info("wayback hit via cdx url=%s ts=%s", url, ts)
+            return html
+        logger.warning("wayback cdx snapshot unusable status=%s ts=%s", status, ts)
     return None
 
 def _looks_like_recipe(html: str) -> bool:
