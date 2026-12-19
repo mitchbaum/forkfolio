@@ -89,64 +89,70 @@ def is_blocked(status: str, body: str) -> bool:
         return True
     return status not in ("200", "404", "410")
 
-def _latest_200_timestamp(url: str) -> str | None:
-    cdx = (
-        "https://web.archive.org/cdx/search/cdx"
-        f"?url={quote(url, safe='')}&output=json&fl=timestamp"
-        "&filter=statuscode:200&limit=-1"
-    )
-    status, body = curl_get(cdx)
+def _available_snapshot(url: str, timestamp: str | None = None) -> str | None:
+    """Closest capture timestamp that was a real 200, via the lightweight API."""
+    api = f"https://archive.org/wayback/available?url={quote(url, safe='')}"
+    if timestamp:
+        api += f"&timestamp={timestamp}"      # YYYYMMDD: find the capture closest to this date
+    status, body = curl_get(api)
     if status != "200":
-        logger.warning("wayback cdx status=%s url=%s", status, url)
+        logger.warning("wayback available status=%s url=%s", status, url)
         return None
-    rows = json.loads(body)            # [["timestamp"], ["20240101123456"]]
-    return rows[-1][0] if len(rows) > 1 else None
+    closest = json.loads(body).get("archived_snapshots", {}).get("closest")
+    if not closest or not closest.get("available"):
+        return None
+    if closest.get("status") != "200":        # closest capture was a 402/403/etc.
+        logger.info("wayback closest capture status=%s ts=%s", closest.get("status"), closest.get("timestamp"))
+        return None
+    return closest["timestamp"]
 
 
 def _wayback_get(snapshot: str) -> tuple[str, str] | None:
-    """One snapshot fetch with the 429/503 backoff. Returns (status, html) or None."""
-    for attempt, delay in enumerate([0, 5, 12]):
+    for attempt, delay in enumerate([0, 4]):
         if delay:
             time.sleep(delay)
         try:
             status, html = curl_get(snapshot)
         except HTTPException as e:
             logger.warning("wayback fetch error attempt=%d err=%r", attempt, e.detail)
-            if "curl: (7)" in str(e.detail):
+            if "curl: (7)" in str(e.detail) or "curl: (28)" in str(e.detail):
                 continue
             return None
         if status in ("429", "503"):
-            logger.warning("wayback status=%s attempt=%d", status, attempt)
             continue
         return status, html
     return None
 
 def fetch_from_wayback(url: str) -> str | None:
-    # 1) fast path: closest capture, whatever its status was
-    result = _wayback_get(f"https://web.archive.org/web/2id_/{url}")
-    if result:
+    deadline = time.monotonic() + 45
+
+    # Try the most recent capture first, then captures nearest a couple of older dates
+    # (a different timestamp often lands on a different capture than the 402 one).
+    tried: set[str] = set()
+    for ts_hint in (None, "20240101", "20220101"):
+        if deadline - time.monotonic() < 12:
+            break
+        try:
+            ts = _available_snapshot(url, ts_hint)
+        except (HTTPException, ValueError, KeyError, TypeError) as e:
+            logger.warning("wayback lookup error url=%s hint=%s err=%r", url, ts_hint, e)
+            continue
+        if not ts or ts in tried:
+            continue
+        tried.add(ts)
+
+        result = _wayback_get(
+            f"https://web.archive.org/web/{ts}id_/{url}"
+        )
+        if not result:
+            continue
         status, html = result
         if status == "200" and not is_blocked(status, html) and _looks_like_recipe(html):
+            logger.info("wayback hit url=%s ts=%s", url, ts)
             return html
-        logger.warning("wayback closest capture unusable status=%s url=%s", status, url)
+        logger.warning("wayback snapshot unusable status=%s ts=%s", status, ts)
 
-    # 2) closest capture was a block page: find the latest capture that was a real 200
-    try:
-        ts = _latest_200_timestamp(url)
-    except (HTTPException, ValueError, IndexError, TypeError) as e:
-        logger.warning("wayback cdx error url=%s err=%r", url, e)
-        return None
-    if not ts:
-        logger.info("wayback: no 200 capture exists url=%s", url)
-        return None
-
-    result = _wayback_get(f"https://web.archive.org/web/{ts}id_/{url}")
-    if result:
-        status, html = result
-        if status == "200" and not is_blocked(status, html) and _looks_like_recipe(html):
-            logger.info("wayback hit via cdx url=%s ts=%s", url, ts)
-            return html
-        logger.warning("wayback cdx snapshot unusable status=%s ts=%s", status, ts)
+    logger.info("wayback: no usable capture url=%s", url)
     return None
 
 def _looks_like_recipe(html: str) -> bool:
