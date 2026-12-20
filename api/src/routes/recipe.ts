@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 import { db } from '../db/db';
 import * as models from "../db/models"
-import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike, or } from 'drizzle-orm'
+import { eq, and, inArray, sql, desc, asc, getTableColumns, ilike, or, gt } from 'drizzle-orm'
 import * as aiRecipeGen from "../lib/aiRecipeGen"
 import * as recipeGen from "../lib/recipeGen"
 import { authDerive } from "../lib/authMiddleware";
@@ -303,6 +303,27 @@ const app = new Elysia({ prefix: "recipe" })
         isPrivate: t.Boolean(),
         cookbooks: t.Optional(t.Array(t.Number())),
         sourceUrl: t.Optional(t.String())
+    })
+})
+.post('/updates', async ({ body, status }) => {
+    if (body.ids.length === 0) return []
+    const since = new Date(body.since)
+    if (isNaN(since.getTime())) return status(400, { error: "Invalid since date" })
+
+    const rows = await db.select(recipeWithOwnerSelect)
+        .from(models.recipes)
+        .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
+        .where(and(
+            inArray(models.recipes.id, body.ids),
+            gt(models.recipes.updatedAt, since),
+            eq(models.recipes.isPrivate, false) // same rule as the GET route
+        ))
+
+    return rows.map(r => ({ ...r, cookbooks: [] }))
+}, {
+    body: t.Object({
+        ids: t.Array(t.Number()),
+        since: t.String({ format: 'date-time' })
     })
 })
 .post('/edit/:recipeId/cookbooks', async ({ params, body, user, status}) => {
