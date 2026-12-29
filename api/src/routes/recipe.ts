@@ -158,15 +158,19 @@ const app = new Elysia({ prefix: "recipe" })
     const limit = parseInt(query.limit ?? '8')
     const offset = (page - 1) * limit
 
+    const sortDate = sql`COALESCE(${models.forkedRecipes.createdAt}, ${models.recipes.createdAt})`
     const sortMap: Record<string, { column: any, direction: 'asc' | 'desc' }> = {
         'Alphabetical':  { column: models.recipes.title,     direction: 'asc' },
         'Last Modified': { column: models.recipes.updatedAt, direction: 'desc' },
-        'Oldest First':  { column: models.recipes.createdAt, direction: 'asc' },
-        'Newest First':  { column: models.recipes.createdAt, direction: 'desc' },
+        'Oldest First':  { column: sortDate, direction: 'asc' },
+        'Newest First':  { column: sortDate, direction: 'desc' },
     }
 
     const { column, direction } = sortMap[query.sort ?? ''] ?? { column: models.recipes.updatedAt, direction: 'desc' }
-    const orderBy = direction === 'asc' ? asc(column) : desc(column)
+    const dir = direction === 'asc' ? asc : desc
+
+    // id is a unique tiebreaker so pages never skip or repeat rows
+    const orderBy = [dir(column), dir(models.recipes.id)]
 
     // get forked recipe IDs for this user
     const forkedRows = await db
@@ -185,28 +189,40 @@ const app = new Elysia({ prefix: "recipe" })
         .from(models.recipes)
         .where(combinedWhere)
 
-    // paginate unique recipe IDs first
+    // 1) Page of IDs, sorted. This is the only place the sort is applied.
     const paginatedIds = await db
         .select({ id: models.recipes.id })
         .from(models.recipes)
+        .leftJoin(models.forkedRecipes, and(
+            eq(models.forkedRecipes.recipeId, models.recipes.id),
+            eq(models.forkedRecipes.userId, user.uid)
+        ))
         .where(combinedWhere)
-        .orderBy(orderBy)
+        .orderBy(...orderBy)
         .limit(limit)
         .offset(offset)
 
-    if (paginatedIds.length === 0) return {
+    if (paginatedIds.length === 0) {
+        return {
         data: [],
         pagination: { page, limit, total, hasMore: false }
     }
+    }
 
-    // then fetch full data only for those IDs
-    const rows = await db.select({ recipe: recipeWithOwnerSelect, cookbooks: models.cookbooks })
+    const orderedIds = paginatedIds.map(r => r.id)
+
+    // 2) Full data for those IDs (no orderBy, we reorder in JS below)
+    const rows = await db
+        .select({ recipe: recipeWithOwnerSelect, cookbooks: models.cookbooks })
         .from(models.recipes)
         .leftJoin(models.users, eq(models.recipes.ownerId, models.users.firebaseId))
         .leftJoin(models.recipeCookbooks, eq(models.recipeCookbooks.recipeId, models.recipes.id))
-        .leftJoin(models.cookbooks, eq(models.cookbooks.id, models.recipeCookbooks.cookbookId))
-        .where(inArray(models.recipes.id, paginatedIds.map(r => r.id)))
-        .orderBy(orderBy)
+        // Only attach cookbooks that belong to the current user
+        .leftJoin(models.cookbooks, and(
+            eq(models.cookbooks.id, models.recipeCookbooks.cookbookId),
+            eq(models.cookbooks.ownerId, user.uid)
+        ))
+        .where(inArray(models.recipes.id, orderedIds))
 
     const recipesMap = new Map<number, any>()
     for (const row of rows) {
@@ -217,9 +233,11 @@ const app = new Elysia({ prefix: "recipe" })
             recipesMap.get(row.recipe.id).cookbooks.push(row.cookbooks)
         }
     }
-    //console.log("Recipes pagination hit:",  Array.from(recipesMap.values()))
+    // Rebuild in the exact order from step 1
+    const data = orderedIds.map(id => recipesMap.get(id)).filter(Boolean)
+    // console.log("Recipes pagination hit:",  data)
     return {
-        data: Array.from(recipesMap.values()),
+        data,
         pagination: {
             page,
             limit,
