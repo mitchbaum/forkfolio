@@ -65,49 +65,22 @@ async function main() {
 
   console.table(results);
 
-  var notFounds = results.filter(r => typeof r.status === "number" && r.status == 404)
-  console.log("Not founds:")
-  for (const nf of notFounds) {
-    console.log(nf.url)
-  }
-  console.log("not found count:", notFounds.length)
-
-  var goods = results.filter(r => typeof r.status === "number" && r.status != 404).map(r => r.url)
-  console.log("goods:")
-  console.log(goods)
-  
-  // Summary calculations
-  const successful = results.filter(
-    r => typeof r.status === "number" && r.status >= 200 && r.status < 300
-  ).length;
-
-  const redirects = results.filter(
-    r => typeof r.status === "number" && r.status >= 300 && r.status < 400
-  ).length;
-
-  const clientErrors = results.filter(
-    r => typeof r.status === "number" && r.status >= 400 && r.status < 500
-  ).length;
-
-  const serverErrors = results.filter(
-    r => typeof r.status === "number" && r.status >= 500
-  ).length;
-
-  const errors = results.filter(
-    r => typeof r.status === "string"
-  ).length;
+  const statusCounts = results.reduce((counts, result) => {
+    const status = result.status ?? "ERROR";
+    counts[status] = (counts[status] ?? 0) + 1;
+    return counts;
+  }, {} as Record<string | number, number>);
 
   console.log("\n========== SUMMARY ==========\n");
-
-  console.log(`Total URLs:       ${results.length}`);
-  console.log(`Successful (2xx): ${successful}`);
-  console.log(`Redirects (3xx):  ${redirects}`);
-  console.log(`Client errors:    ${clientErrors}`);
-  console.log(`Server errors:    ${serverErrors}`);
-  console.log(`Request errors:   ${errors}`);
-
-  console.log(
-    `\nSuccess rate:     ${((successful / results.length) * 100).toFixed(1)}%`
+  
+  console.log("\nStatus Code Summary:");
+  console.table(
+    Object.entries(statusCounts)
+      .sort(([a], [b]) => String(a).localeCompare(String(b)))
+      .map(([status, count]) => ({
+        status,
+        count,
+      }))
   );
 
   console.log("\n=============================");
