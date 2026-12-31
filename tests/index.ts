@@ -1,4 +1,5 @@
-import { recipeUrls } from "./urls.ts";
+import { recipeUrls } from "./urls";
+import { writeFile } from "node:fs/promises";
 
 const CONCURRENCY = 10;
 const TIMEOUT_MS = 15000;
@@ -6,27 +7,30 @@ const TIMEOUT_MS = 15000;
 interface RecipeResult {
   url: string;
   status: number | string;
+  ingredients?: number | null
+  steps?: number | null
+  notes?: boolean | null
 }
 
-async function checkUrl(
-  url: string
-): Promise<RecipeResult> {
+async function checkUrl(url: string): Promise<RecipeResult> {
   try {
-    const response = await fetch(url, {
-      method: "GET",
-      redirect: "follow",
+    const response = await fetch("http://localhost:3003/recipe/gen", {
+      method: "POST",
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
-        "User-Agent": "Mozilla/5.0 RecipeURLChecker/1.0"
-      }
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url }),
     });
 
-    // Cancel the body since we only need the response status.
-    await response.body?.cancel();
+    const recipe = await response.json();
 
     return {
       url,
-      status: response.status
+      status: response.status,
+      ingredients: recipe.ingredients?.length ?? 0,
+      steps: recipe.steps?.length ?? 0,
+      notes: recipe.notes?.length > 0,
     };
   } catch (error) {
     const message =
@@ -34,7 +38,7 @@ async function checkUrl(
 
     return {
       url,
-      status: `ERROR: ${message}`
+      status: `ERROR: ${message}`,
     };
   }
 }
@@ -60,19 +64,13 @@ async function main() {
       `Progress: ${results.length}/${recipeUrls.length}`
     );
   }
-
-  console.log("\n========== RESULTS ==========\n");
-
-  console.table(results);
-
+  
   const statusCounts = results.reduce((counts, result) => {
     const status = result.status ?? "ERROR";
     counts[status] = (counts[status] ?? 0) + 1;
     return counts;
   }, {} as Record<string | number, number>);
 
-  console.log("\n========== SUMMARY ==========\n");
-  
   console.log("\nStatus Code Summary:");
   console.table(
     Object.entries(statusCounts)
@@ -83,7 +81,35 @@ async function main() {
       }))
   );
 
-  console.log("\n=============================");
+  await saveResults(results);
+}
+
+
+async function saveResults(results: RecipeResult[]) {
+  const timestamp = new Date().toISOString();
+
+  const escapeCsv = (value: unknown) =>
+    `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+  const csv = [
+    ["URL", "STATUS", "INGREDIENTS", "STEPS", "NOTES"].map(escapeCsv).join(","),
+    ...results.map((result) =>
+      [
+        result.url,
+        result.status,
+        result.ingredients ?? 0,
+        result.steps ?? 0,
+        result.notes ?? false,
+      ].map(escapeCsv).join(",")
+    ),
+  ].join("\n");
+
+  const filename = `${timestamp.replace(/[:.]/g, "-")}.csv`;
+
+  await writeFile(`./results/${filename}`, csv, "utf-8");
+
+  console.log(`Results saved to ./results/${filename}`);
 }
 
 main().catch(console.error);
+
